@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { VoiceOverlay } from '@/components/chat/VoiceOverlay';
 import { IncomingCallBanner } from '@/components/chat/IncomingCallBanner';
+import { ReplyBranchControls } from '@/components/chat/ReplyBranchControls';
 import { UpgradeModal } from '@/components/abundance/UpgradeModal';
 import { IntimacyMilestoneModal } from '@/components/chat/IntimacyMilestoneModal';
 import { UserGuideModal } from '@/components/chat/UserGuideModal';
@@ -1579,6 +1580,7 @@ function ChatPageContent() {
                             </div>
                         </div>
                     </motion.div>
+                    {idx === messages.length - 1 && m.role === 'assistant' && <ReplyBranchControls />}
                     {renderContextualUpgrade(idx)}
                     </React.Fragment>
                 ))}

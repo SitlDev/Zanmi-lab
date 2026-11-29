@@ -798,3 +798,17 @@ export async function resetRelationship() {
     }
 }
 
+
+/** Zanmi Lab · message branching: delete the user's own assistant replies being replaced by a regenerated one. */
+export async function deleteAssistantReplies(dbIds: string[]) {
+    const user = await getAuthUser();
+    if (!user) return { success: false, error: "Unauthorized" };
+    const ids = (dbIds || []).filter((x) => typeof x === 'string' && x.length > 0).slice(0, 20);
+    if (!ids.length) return { success: true, deleted: 0 };
+    try {
+        const rows = await sql`DELETE FROM messages WHERE user_id = ${user.id} AND role = 'assistant' AND id::text IN ${sql(ids)} RETURNING id`;
+        return { success: true, deleted: rows.length };
+    } catch (err: any) {
+        return { success: false, error: err.message };
+    }
+}

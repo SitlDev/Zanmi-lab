@@ -6,6 +6,10 @@ import { useHardwareStore } from './useHardwareStore';
 import { calculateReplyDelay } from '@/utils/typingDelay';
 import { useRelationshipStore } from './useRelationshipStore';
 import { saveChatMessage } from '@/actions/relationship';
+import { canBranch, captureLive, lastUserIndex, tailText, type ReplyBranch } from '@/lib/reply-branches';
+
+/** Last partnerData passed to sendMessage, reused when a reply is regenerated. */
+let lastPartnerData: any = null;
 import { updateMicroContext, lockMacroAndUpdateMeta } from '@/actions/memory';
 import { buildTimeContext, detectUserTimezone, getTimezoneFromLocation } from '@/utils/timeContext';
 import { sanitizeMediaUrl } from '@/lib/utils/media';
@@ -71,6 +75,10 @@ interface ChatState {
     /** Zanmi Lab live action: companion is ringing the user. */
     incomingCall: boolean;
     setIncomingCall: (v: boolean) => void;
+    /** Zanmi Lab · message branching, keyed by the last user message id. */
+    branches: Record<string, ReplyBranch>;
+    regenerateLastReply: () => Promise<boolean>;
+    showReplyVersion: (index: number) => Promise<void>;
     isVoiceUnlocked: boolean;
     setVoiceOverlayOpen: (open: boolean) => void;
     unlockVoice: () => void;
@@ -126,6 +134,60 @@ export const useChatStore = create<ChatState>()(
     isVoiceOverlayOpen: false,
     incomingCall: false,
     setIncomingCall: (incomingCall) => set({ incomingCall }),
+    branches: {},
+    regenerateLastReply: async () => {
+        const msgs = get().messages;
+        if (get().isTyping || !canBranch(msgs)) return false;
+        const ui = lastUserIndex(msgs);
+        const userMsg = msgs[ui];
+        if (!userMsg?.content || /^\/imagine|\[\s*IMAGE[\s:]/i.test(userMsg.content) || userMsg.metadata?.imageUrl) return false;
+        const branch = captureLive(get().branches[userMsg.id], tailText(msgs));
+        branch.active = branch.versions.length; // the new reply is the live slot
+        const dbIds = msgs.slice(ui + 1).map((m) => m.metadata?.dbId).filter(Boolean).map(String);
+        set((state) => ({ messages: msgs.slice(0, ui + 1), branches: { ...state.branches, [userMsg.id]: branch } }));
+        try {
+            const { deleteAssistantReplies } = await import('@/actions/relationship');
+            await deleteAssistantReplies(dbIds);
+        } catch (e) {
+            console.warn('[Branch] could not delete replaced reply:', e);
+        }
+        get()._sendMessageInternal(userMsg.content, { ...(lastPartnerData || {}), __regenerate: true });
+        return true;
+    },
+    showReplyVersion: async (index: number) => {
+        const msgs = get().messages;
+        if (get().isTyping) return;
+        const ui = lastUserIndex(msgs);
+        if (ui < 0) return;
+        const key = msgs[ui].id;
+        const existing = get().branches[key];
+        if (!existing || index === existing.active) return;
+        const branch = captureLive(existing, tailText(msgs));
+        const text = branch.versions[index];
+        if (typeof text !== 'string') return;
+        const dbIds = msgs.slice(ui + 1).map((m) => m.metadata?.dbId).filter(Boolean).map(String);
+        const shown: Message = {
+            id: Date.now().toString(),
+            role: 'assistant',
+            content: text,
+            createdAt: new Date().toISOString(),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            type: 'text',
+            metadata: { branchVersion: index },
+        };
+        set((state) => ({
+            messages: [...msgs.slice(0, ui + 1), shown],
+            branches: { ...state.branches, [key]: { versions: branch.versions, active: index } },
+        }));
+        try {
+            const { deleteAssistantReplies } = await import('@/actions/relationship');
+            await deleteAssistantReplies(dbIds);
+            const saved = await saveChatMessage({ role: 'assistant', content: text, metadata: { branchVersion: index } });
+            if (saved?.success && saved.id) get().updateMessageMetadata(shown.id, { dbId: String(saved.id) });
+        } catch (e) {
+            console.warn('[Branch] could not persist chosen version:', e);
+        }
+    },
     isVoiceUnlocked: false,
     isUpgradeModalOpen: false,
     isExplicitGate: false,
@@ -188,6 +250,7 @@ export const useChatStore = create<ChatState>()(
         }
     },
     sendMessage: (content, partnerData) => {
+        lastPartnerData = partnerData;
         // Accidental double send (Enter + click, double tap): one chat reply and one photo, not two.
         const sendAt = Date.now();
         if (isDuplicateSend(lastSend, content, sendAt)) {
@@ -334,8 +397,10 @@ export const useChatStore = create<ChatState>()(
         const now = Date.now();
         const isFastTyping = now - get().lastUserMessageTimestamp < 6000;
 
+        const isRegenerate = Boolean((safePartnerData as any)?.__regenerate);
         set((state) => ({
-            messages: [...state.messages, newMessage],
+            // Regenerate (message branching): the user message is already in the thread; only the reply is new.
+            messages: isRegenerate ? state.messages : [...state.messages, newMessage],
             isTyping: true,
             lastUserMessageTimestamp: now
         }));
