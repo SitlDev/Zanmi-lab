@@ -38,3 +38,30 @@ Token swaps are step 1. Once a direction is picked, its layout changes (hero, ro
 | 5 · Phase Journey | [view](https://d8j0ntlcm91z4.cloudfront.net/user_3EY8NrvXDNk5t1ReiNudzaHg7Ql/hf_20261129_152419_c671b3c7-2f0d-4efc-ac15-7dd20c65ef59.png) | [bond screen](https://d8j0ntlcm91z4.cloudfront.net/user_3EY8NrvXDNk5t1ReiNudzaHg7Ql/hf_20261129_152316_d8f90f6b-f247-49c8-abc7-412f72e6052a.png) |
 
 Mockups use real headline copy; any other text in them is placeholder for layout only.
+
+## Feature lab (Kindroid gap list)
+
+Run `supabase/migrations/20261129_a_companion_guidance.sql` on the lab database first (adds 4 nullable columns to `partners`; safe and idempotent).
+
+| # | Feature | Status in lab | Where |
+|---|---|---|---|
+| 1 | Memory Journal | **Built** — `/app/memories`: pin / edit / delete / add memories, keyword memories; pinned memories recalled first in chat and calls | `app/app/memories`, `actions/memory-journal.ts` |
+| 2 | Directives | **Built** — per companion, Settings → personality; applied to text chat and voice calls | `components/settings/CompanionGuidanceEditor.tsx`, `lib/companion-guidance.ts` |
+| 3 | Example messages | **Built** — same card as directives; style-only reference | same |
+| 4 | Group chats | Not started — needs #9 first | — |
+| 5 | Shared group memory | Not started — needs #4 | — |
+| 6 | Live chat actions | **Built** for calls (`[CALL]` → ringing banner, voice users, 6h cooldown). Unprompted photos already existed via `[IMAGE: …]` | `lib/live-call-action.ts`, `components/chat/IncomingCallBanner.tsx` |
+| 7 | Couple selfies | Already in Zanmi (`COUPLE:` photos with face swap) | `actions/chat.ts` |
+| 8 | Message branching | **Built** — "New reply" + ‹ 1/3 › on the latest text reply | `lib/reply-branches.ts`, `components/chat/ReplyBranchControls.tsx` |
+| 9 | Multiple companions | Partly in Zanmi already: DB is companion-scoped (`20261120_multi_companion_schema`), but nothing sets `users.active_partner_id`, the plan limit is 1, and the client stores hold one companion | — |
+| 10 | Send images to companion | Already in Zanmi (photo attach in chat input, vision analysis) | `ChatInput.tsx`, `analyzeUserImage` |
+| 11 | Custom voices | Already in Zanmi (VoicePicker: 3 designed voices; custom ElevenLabs voice ID) | `components/settings/VoicePicker.tsx` |
+| 12 | Internet access | **Built** for every model — reads shared links (private IPs blocked) and answers explicit "look it up" requests via grounded search. The Gemini route already had Google Search | `lib/web-context.ts` |
+
+Unit tests: `npx tsx --test src/lib/__tests__/{companion-guidance,live-call-action,reply-branches,web-context}.test.ts` (from `apps/web`).
+
+### Next: multiple companions → group chat → shared memory
+1. Companion switcher: server action that sets `users.active_partner_id`, then reloads the relationship/onboarding/lore/chat stores; raise `COMPANION_LIMITS` for Zanmi+.
+2. "New companion" flow reusing onboarding without wiping the current one.
+3. Group chat: a `group_threads` table (members = partner ids), one reply per member per turn with each member's own prompt, messages stored with `partner_id` per speaker.
+4. Shared memory: after each group session, summarize per member into that companion's `discovery`/`memoirs`.
