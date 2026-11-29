@@ -1374,6 +1374,15 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
             }
         }
 
+        // Zanmi Lab: internet access — read links the user shares and answer explicit "look it up" requests.
+        try {
+            const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+            const { buildWebContextBlock } = await import('@/lib/web-context');
+            guidanceBlock += await buildWebContextBlock(lastUser);
+        } catch (e) {
+            console.warn('[Chat AI] web context unavailable:', (e as any)?.message);
+        }
+
         const systemPrompt = adminOverridePrefix + tierDirective + generateSystemPrompt(fullContext) + guidanceBlock + outfitContinuityDirective + recentVisualContext + intimateMemoryContext + visualPerception + galleryMemoryContext + capabilitiesDirective;
 
         // Explicitly format user messages so the AI knows exactly who is speaking
