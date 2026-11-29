@@ -184,6 +184,14 @@ export async function GET(req: Request) {
 
         // Generate the detailed core system prompt with personality & long-term memory
         let systemPrompt = generateSystemPrompt(fullContext);
+        {
+            // Zanmi Lab: calls follow the same Directives + Example Messages as text chat.
+            const { buildGuidancePromptBlock } = await import('@/lib/companion-guidance');
+            systemPrompt += buildGuidancePromptBlock(
+                { directives: partner?.directives || '', exampleMessages: partner?.example_messages || '' },
+                fullContext.name,
+            );
+        }
 
         // 3. Inject Recent Text Message Dialogue History for Seamless Continuation
         const lastMsg = recentMessages[recentMessages.length - 1];

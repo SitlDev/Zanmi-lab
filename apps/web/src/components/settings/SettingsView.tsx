@@ -20,6 +20,7 @@ import { useSession } from 'next-auth/react';
 import { UpgradeModal } from '@/components/abundance/UpgradeModal';
 import { PhysicalBridgeModal } from '@/components/abundance/PhysicalBridgeModal';
 import { BackstoryEditor } from '@/components/settings/BackstoryEditor';
+import { CompanionGuidanceEditor } from '@/components/settings/CompanionGuidanceEditor';
 import { CustomAvatarGenerator } from '@/components/settings/CustomAvatarGenerator';
 import { SelfieReferenceManager } from '@/components/settings/SelfieReferenceManager';
 import { SillyTavernImporter } from '@/components/settings/SillyTavernImporter';
@@ -1006,6 +1007,11 @@ export function SettingsView() {
                     {/* Backstory & Lorebook Editor */}
                     <div className="pt-4 border-t border-white/5">
                         <BackstoryEditor />
+                    </div>
+
+                    {/* Directives & Example Messages (Zanmi Lab) */}
+                    <div className="pt-4 border-t border-white/5">
+                        <CompanionGuidanceEditor />
                     </div>
                 </div>
             </AccordionCategory>

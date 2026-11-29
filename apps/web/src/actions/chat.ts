@@ -1332,7 +1332,19 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
             }
         }
 
-        const systemPrompt = adminOverridePrefix + tierDirective + generateSystemPrompt(fullContext) + outfitContinuityDirective + recentVisualContext + intimateMemoryContext + visualPerception + galleryMemoryContext + capabilitiesDirective;
+        // Zanmi Lab: user-set Directives + Example Messages for the active companion.
+        let guidanceBlock = '';
+        if (userForRouting?.id) {
+            try {
+                const { loadCompanionGuidanceForUser } = await import('@/actions/companion-guidance');
+                const { buildGuidancePromptBlock } = await import('@/lib/companion-guidance');
+                guidanceBlock = buildGuidancePromptBlock(await loadCompanionGuidanceForUser(userForRouting.id), fullContext.name);
+            } catch (e) {
+                console.warn('[Chat AI] companion guidance unavailable:', (e as any)?.message);
+            }
+        }
+
+        const systemPrompt = adminOverridePrefix + tierDirective + generateSystemPrompt(fullContext) + guidanceBlock + outfitContinuityDirective + recentVisualContext + intimateMemoryContext + visualPerception + galleryMemoryContext + capabilitiesDirective;
 
         // Explicitly format user messages so the AI knows exactly who is speaking
         const formattedMessages = messages.map(m => {
