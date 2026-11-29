@@ -35,7 +35,7 @@ export function LowCreditBanner() {
 
             const { credits, planId } = useUserStore.getState();
 
-            // Only warn Signal users — paid tiers and admins have unlimited message credits
+            // Only warn Spark users — paid tiers and admins have unlimited message credits
             if (['connect', 'devoted'].includes(planId || '')) return;
 
             const currentCredits = credits ?? 0;

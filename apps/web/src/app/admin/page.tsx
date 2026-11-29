@@ -789,8 +789,8 @@ function UserDrawer({ user, onClose, onUpdate, onPreviewAvatar }: { user: AdminU
 
     const handleDowngradeSub = async (immediate: boolean) => {
         const confirmMsg = immediate
-            ? `Downgrade ${user.email} to Free Signal immediately? (Stripe subscription will be canceled now)`
-            : `Schedule downgrade for ${user.email} to Free Signal at billing period end?`;
+            ? `Downgrade ${user.email} to Free Spark immediately? (Stripe subscription will be canceled now)`
+            : `Schedule downgrade for ${user.email} to Free Spark at billing period end?`;
         if (!confirm(confirmMsg)) return;
 
         setSubActionRunning(true);
@@ -812,7 +812,7 @@ function UserDrawer({ user, onClose, onUpdate, onPreviewAvatar }: { user: AdminU
 
     const handleCancelSub = async (immediate: boolean) => {
         const confirmMsg = immediate
-            ? `Cancel subscription for ${user.email} immediately? (User will revert to Free Signal right away)`
+            ? `Cancel subscription for ${user.email} immediately? (User will revert to Free Spark right away)`
             : `Cancel subscription for ${user.email} at period end? (User retains access until current billing period concludes)`;
         if (!confirm(confirmMsg)) return;
 
@@ -886,7 +886,7 @@ function UserDrawer({ user, onClose, onUpdate, onPreviewAvatar }: { user: AdminU
         const lowCredits = u.credits < 15;
 
         if (isFree) {
-            strats.push("Free User (Signal): Pitch the Connect plan for unlimited chatting without worrying about credits.");
+            strats.push("Free User (Spark): Pitch the Connect plan for unlimited chatting without worrying about credits.");
             if (isHighlyActive) strats.push("Highly engaged (60+ mins). Send a direct email with a limited-time 20% off promo code to convert them.");
             if (imgCount > 5) strats.push("Visual User: Emphasize that paid plans come with daily bonus images and advanced vision capabilities.");
         } else {
@@ -1197,7 +1197,7 @@ function UserDrawer({ user, onClose, onUpdate, onPreviewAvatar }: { user: AdminU
                                         </span>
                                     ) : (
                                         <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-white/5 text-text-muted border border-white/10">
-                                            Signal (Free Tier)
+                                            Spark (Free Tier)
                                         </span>
                                     )}
                                 </div>
@@ -1304,7 +1304,7 @@ function UserDrawer({ user, onClose, onUpdate, onPreviewAvatar }: { user: AdminU
                                 <button
                                     onClick={() => handleCancelSub(true)}
                                     disabled={subActionRunning || user.plan_id === 'signal'}
-                                    title="Immediately cancel Stripe subscription and revert user to free Signal tier right now."
+                                    title="Immediately cancel Stripe subscription and revert user to free Spark tier right now."
                                     className="h-10 px-3 rounded-xl bg-danger/10 border border-danger/30 text-danger hover:bg-danger hover:text-white text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 disabled:opacity-30"
                                 >
                                     <Ban size={12} />
@@ -5492,7 +5492,7 @@ export default function AdminPage() {
 
                                 {/* Legend indicator pills */}
                                 <div className="flex gap-4 mt-4 text-[10px] font-bold text-text-secondary">
-                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-white/20" />Signal (Free)</span>
+                                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-white/20" />Spark (Free)</span>
                                     <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-accent-primary" />Zanmi+ ($9.99/mo)</span>
                                 </div>
                             </div>
@@ -6258,7 +6258,7 @@ export default function AdminPage() {
                                         </span>
                                     </div>
                                     <p className="text-[10px] text-text-muted leading-relaxed">
-                                        Limit how many AI photos free Signal users can trigger per 24 hours. Prevents power users from generating dozens of images.
+                                        Limit how many AI photos free Spark users can trigger per 24 hours. Prevents power users from generating dozens of images.
                                     </p>
                                     <select
                                         value={freeCostConfig.free_daily_image_limit}
@@ -6457,7 +6457,7 @@ export default function AdminPage() {
                                         </span>
                                     </div>
                                     <p className="text-[10px] text-text-muted leading-relaxed">
-                                        Enable or disable Novita.ai GPU rendering for free Signal users. Disabling Novita slashes GPU costs by routing free accounts to standard engines.
+                                        Enable or disable Novita.ai GPU rendering for free Spark users. Disabling Novita slashes GPU costs by routing free accounts to standard engines.
                                     </p>
                                     <div className="grid grid-cols-2 gap-2 pt-1">
                                         <button
@@ -6638,7 +6638,7 @@ export default function AdminPage() {
                                         </span>
                                     </div>
                                     <p className="text-[10px] text-text-muted leading-relaxed">
-                                        Control whether free Signal users can upload custom photos to customize their companion's visual identity.
+                                        Control whether free Spark users can upload custom photos to customize their companion's visual identity.
                                     </p>
                                     <div className="grid grid-cols-2 gap-2 pt-1">
                                         <button
@@ -8685,7 +8685,7 @@ export default function AdminPage() {
                                                 onChange={e => setWeeklyDripConfig({ ...weeklyDripConfig, targetCohort: e.target.value as any })}
                                                 className="w-full bg-bg-primary border border-white/10 rounded-xl px-3 py-2 text-xs outline-none focus:border-purple-400 text-white"
                                             >
-                                                <option value="free">Free / Cancelled (Signal Tier)</option>
+                                                <option value="free">Free / Cancelled (Spark Tier)</option>
                                                 <option value="all">All Registered Users</option>
                                             </select>
                                         </div>
@@ -8861,7 +8861,7 @@ export default function AdminPage() {
                                                 className="w-full bg-bg-primary border border-white/10 rounded-xl px-4 py-2.5 text-xs outline-none focus:border-accent-primary text-white"
                                             >
                                                 <option value="all">All Registered Users</option>
-                                                <option value="free">Free (Signal Tier) Users</option>
+                                                <option value="free">Free (Spark Tier) Users</option>
                                                 <option value="paid">Zanmi+ Subscribers</option>
                                             </select>
                                         </div>
@@ -8986,7 +8986,7 @@ export default function AdminPage() {
                                         className="w-full bg-bg-primary border border-white/5 rounded-xl px-4 py-2.5 text-xs outline-none focus:border-accent-primary text-white"
                                     >
                                         <option value="all">All Registered Users</option>
-                                        <option value="free">Free Signal Users</option>
+                                        <option value="free">Free Spark Users</option>
                                         <option value="paid">Paid Subscribers</option>
                                     </select>
                                 </div>
@@ -9073,7 +9073,7 @@ export default function AdminPage() {
                                                 className="w-full bg-bg-primary border border-white/10 rounded-xl px-4 py-2.5 text-xs outline-none focus:border-accent-primary text-white"
                                             >
                                                 <option value="all">All Registered Users</option>
-                                                <option value="free">Free (Signal Tier) Users</option>
+                                                <option value="free">Free (Spark Tier) Users</option>
                                                 <option value="paid">Zanmi+ Subscribers</option>
                                             </select>
                                         </div>

@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { Heart, Check, ArrowLeft } from 'lucide-react';
 import { pageSocial } from '@/lib/seo';
 
-const TITLE = 'Zanmi Pricing: Free Signal Plan & Zanmi+ ($99/yr or $9.99/mo)';
+const TITLE = 'Zanmi Pricing: Free Spark Plan & Zanmi+ ($99/yr or $9.99/mo)';
 const DESCRIPTION =
-    'Start free on Signal with daily text messages and 5 free AI photos a month. Upgrade to Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo: unlimited voice calls, uncensored adult content, HD photos and haptic toy sync. Adults 25+.';
+    'Start free on Spark with daily text messages and 5 free AI photos a month. Upgrade to Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo: unlimited voice calls, uncensored adult content, HD photos and haptic toy sync. Adults 25+.';
 
 export const metadata: Metadata = {
     title: { absolute: TITLE },
@@ -42,7 +42,7 @@ const PLUS_FEATURES = [
 const FAQ = [
     {
         q: 'Is Zanmi free to use?',
-        a: 'Yes. The Signal plan is free: daily text messages, 5 free AI photos every month for relationship phases 1 and 2, and a basic memory journal. No credit card is required to start.',
+        a: 'Yes. The Spark plan is free: daily text messages, 5 free AI photos every month for relationship phases 1 and 2, and a basic memory journal. No credit card is required to start.',
     },
     {
         q: 'What does Zanmi+ cost?',
@@ -106,17 +106,17 @@ export default function PricingPage() {
                             Zanmi Pricing
                         </h1>
                         <p className="text-text-secondary md:text-large max-w-2xl mx-auto">
-                            Start on Signal for free. Scale as you connect with Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo.
+                            Start on Spark for free. Scale as you connect with Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        {/* Signal */}
+                        {/* Spark */}
                         <div className="p-6 sm:p-10 rounded-[2rem] border bg-bg-secondary/40 border-border flex flex-col justify-between">
                             <div className="space-y-8">
                                 <div>
                                     <p className="text-micro font-black uppercase tracking-[0.3em] mb-2 text-text-muted">100% Free Daily Access</p>
-                                    <h2 className="font-display text-3xl">Signal</h2>
+                                    <h2 className="font-display text-3xl">Spark</h2>
                                 </div>
                                 <p className="text-6xl font-display">Free</p>
                                 <ul className="space-y-4">

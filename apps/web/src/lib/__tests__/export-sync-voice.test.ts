@@ -100,7 +100,7 @@ test('card parsing maps fields, keeps companions 25+, reads V2 character_book lo
     assert.throws(() => parseCharacterCard({ foo: 1 }), /Invalid SillyTavern/);
 });
 
-test('companion limit: 1 on Signal, 10 on Zanmi+, and the message promises nothing was changed', () => {
+test('companion limit: 1 on Spark, 10 on Zanmi+, and the message promises nothing was changed', () => {
     assert.equal(companionLimitForPlan('signal'), 1);
     assert.equal(companionLimitForPlan('soulmate'), 10);
     assert.equal(companionLimitForPlan(undefined), 1);

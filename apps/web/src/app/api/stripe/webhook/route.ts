@@ -179,7 +179,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
             }
         }
 
-        console.log(`[Stripe Webhook] Subscription cancelled — downgraded user ${userId} to Signal tier & dispatched winback email`);
+        console.log(`[Stripe Webhook] Subscription cancelled — downgraded user ${userId} to Spark tier & dispatched winback email`);
     } catch (err: any) {
         console.error(`[Stripe Webhook] Subscription deletion handler failed for ${userId}:`, err.message);
     }

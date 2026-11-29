@@ -178,7 +178,7 @@ export function UserGuideModal({ isOpen, onClose }: UserGuideModalProps) {
                                     <div className="p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center justify-between">
                                         <div>
                                             <span className="text-white font-bold">Phase 1: First Impressions</span>
-                                            <p className="text-[10px] text-text-muted">Day 0 · Free Signal Plan · Casual conversation</p>
+                                            <p className="text-[10px] text-text-muted">Day 0 · Free Spark Plan · Casual conversation</p>
                                         </div>
                                         <span className="px-2.5 py-1 rounded-full bg-white/5 text-[9px] font-bold text-text-muted">Instant</span>
                                     </div>

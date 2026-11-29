@@ -613,7 +613,7 @@ export function AdminLiveChatRoom({ users = [], onSelectUser }: AdminLiveChatRoo
                                                         ? "bg-gradient-to-r from-pink-500/20 to-accent-primary/20 text-pink-300 border border-pink-500/30 font-bold"
                                                         : "bg-white/10 text-gray-300 border border-white/10"
                                                 )}>
-                                                    {isZanmiPlus ? 'Zanmi+' : 'Free Signal'}
+                                                    {isZanmiPlus ? 'Zanmi+' : 'Free Spark'}
                                                 </span>
 
                                                 {/* Companion Name */}

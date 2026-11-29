@@ -325,7 +325,7 @@ export function ProfileView({ isDrawer = false, onClose }: ProfileViewProps) {
                                             ? "bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-300 border-amber-500/40"
                                             : "bg-surface text-text-muted border-border"
                                     )}>
-                                        {isZanmiPlus ? '✨ Zanmi+ Unlocked' : 'Free Signal Tier'}
+                                        {isZanmiPlus ? '✨ Zanmi+ Unlocked' : 'Free Spark Tier'}
                                     </span>
                                 </div>
                             </div>

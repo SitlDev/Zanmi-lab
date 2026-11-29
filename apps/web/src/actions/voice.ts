@@ -763,7 +763,7 @@ export async function generateSoulVoice(
     const profileName = Object.entries(VOICE_PROFILES).find(([, v]) => v === voiceSettings)?.[0] ?? 'intimate';
     console.log(`[Voice] Profile: ${profileName} | Mood: ${partnerProfile?.mood ?? 'n/a'} | Temperament: ${partnerProfile?.temperament ?? 'n/a'}`);
 
-    // All users (free Signal tier and paid tiers) get unlimited premium ElevenLabs voices!
+    // All users (free Spark tier and paid tiers) get unlimited premium ElevenLabs voices!
     let hasPremiumCredits = true;
     let authUser: any = null;
     try {

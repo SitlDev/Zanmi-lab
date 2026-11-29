@@ -64,7 +64,7 @@ export async function GET(request: Request) {
                         // Log it via email_logs for admin dashboard
                         await sql`
                             INSERT INTO email_logs (user_email, subject, body_text)
-                            VALUES (${email}, 'Auto-Upgraded to Connect (30 Days Elapsed)', 'User was on Signal tier for 30 days and was auto-upgraded to the Connect tier price on Stripe.')
+                            VALUES (${email}, 'Auto-Upgraded to Connect (30 Days Elapsed)', 'User was on Spark tier for 30 days and was auto-upgraded to the Connect tier price on Stripe.')
                         `;
                     }
                     

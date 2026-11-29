@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
             await sql`UPDATE users SET plan_id = 'signal' WHERE id = ${user.id}`;
             return NextResponse.json({
                 success: true,
-                message: 'No active paid subscription found in Stripe. Your account is on the Signal (Free) tier.'
+                message: 'No active paid subscription found in Stripe. Your account is on the Spark (Free) tier.'
             });
         }
 

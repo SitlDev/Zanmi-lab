@@ -2,7 +2,7 @@
  * Zanmi Subscription Tiers & Add-On Products
  *
  * Tier overview:
- *   Free Signal (free) — Unlimited text messages, unlimited Phase 1 & Phase 2 photos
+ *   Free Spark (free) — Unlimited text messages, unlimited Phase 1 & Phase 2 photos
  *   Zanmi+ ($9.99/mo or $99/yr) — 100% uncensored adult content, voice calls, live vision, haptic toy sync
  */
 
@@ -40,7 +40,7 @@ export const STRIPE_PRODUCTS: Record<PackId, StripeProduct> = {
     // ── Subscription Plans ────────────────────────────────────────────────────
 
     signal: {
-        name: 'Signal',
+        name: 'Spark',
         description: 'Unlimited messages · Unlimited photos · Phase 1 & Phase 2 aesthetic',
         priceEnvKey: 'STRIPE_PRICE_SIGNAL',
         mode: 'subscription',

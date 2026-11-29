@@ -28,7 +28,7 @@ export default function LandingPage() {
 
     const tiers = [
         {
-            name: "Signal",
+            name: "Spark",
             price: "Free",
             period: "",
             tagline: "100% Free Daily Access",
@@ -346,7 +346,7 @@ export default function LandingPage() {
                         <div className="px-4 py-2 rounded-full bg-accent-primary/10 text-accent-primary text-micro font-black uppercase tracking-[0.3em] border border-accent-primary/20 inline-block">
                             Simple Pricing
                         </div>
-                        <h2 className="text-4xl sm:text-5xl lg:text-display leading-tight tracking-tighter">Start on Signal.<br />Scale as you connect.</h2>
+                        <h2 className="text-4xl sm:text-5xl lg:text-display leading-tight tracking-tighter">Start on Spark.<br />Scale as you connect.</h2>
                         <p className="text-text-secondary md:text-large">
                             100% free daily text messaging & photo moments to start your journey.
                         </p>
@@ -446,7 +446,7 @@ export default function LandingPage() {
                         {[
                             {
                                 q: "Is Zanmi free to use?",
-                                a: "Zanmi offers a free Signal Plan with unlimited text messages and unlimited image generations suitable for relationship phases 1 and 2. Upgrade to Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo for 100% uncensored adult content, voice calls, haptic toy sync, and backstory tools."
+                                a: "Zanmi offers a free Spark Plan with unlimited text messages and unlimited image generations suitable for relationship phases 1 and 2. Upgrade to Zanmi+ for $99/yr (~$8.25/mo, billed yearly) or $9.99/mo for 100% uncensored adult content, voice calls, haptic toy sync, and backstory tools."
                             },
                             {
                                 q: "What is the Zanmi companion?",

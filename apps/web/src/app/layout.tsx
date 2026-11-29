@@ -155,7 +155,7 @@ export default function RootLayout({
                 'offers': [
                     {
                         '@type': 'Offer',
-                        'name': 'Signal (Free)',
+                        'name': 'Spark (Free)',
                         'price': '0.00',
                         'priceCurrency': 'USD',
                         'url': 'https://zanmi.app/pricing'

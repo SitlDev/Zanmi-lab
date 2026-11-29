@@ -9,7 +9,7 @@ interface AnnouncementEmailProps {
 
 export function buildAnnouncementEmail({
     name,
-    currentTierName = 'Signal',
+    currentTierName = 'Spark',
     siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://zanmi.app'
 }: AnnouncementEmailProps = {}) {
     const greeting = name ? `Hi ${name.split(' ')[0]},` : 'Dear Zanmi Member,';

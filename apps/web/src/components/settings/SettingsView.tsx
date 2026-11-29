@@ -573,7 +573,7 @@ export function SettingsView() {
             <AccordionCategory
                 id="plan"
                 title="Plan & Membership"
-                subtitle={(!planId || planId === 'signal') ? "Signal Tier (Free Access)" : "Zanmi+ Active Member"}
+                subtitle={(!planId || planId === 'signal') ? "Spark Tier (Free Access)" : "Zanmi+ Active Member"}
                 icon={ShieldCheck}
                 badge={(!planId || planId === 'signal') ? "Free Tier" : "Zanmi+ Active"}
                 badgeColor={(!planId || planId === 'signal') ? "bg-white/10 text-white/70 border-white/20" : "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"}
@@ -585,7 +585,7 @@ export function SettingsView() {
                         <div className="space-y-1.5 min-w-0">
                             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary">
                                 <Sparkles size={14} className="text-accent-primary shrink-0" />
-                                <span className="whitespace-normal break-words">{(!planId || planId === 'signal') ? 'Free Signal Tier ($0.00)' : 'Zanmi+ All-Access Membership'}</span>
+                                <span className="whitespace-normal break-words">{(!planId || planId === 'signal') ? 'Free Spark Tier ($0.00)' : 'Zanmi+ All-Access Membership'}</span>
                             </div>
                             <p className="text-xs text-text-secondary leading-relaxed">
                                 {(!planId || planId === 'signal')

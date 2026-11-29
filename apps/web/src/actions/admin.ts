@@ -1889,7 +1889,7 @@ export async function adminSyncUserStripeSubscription(userIdOrEmail: string) {
         const activeSub = subs.data[0];
         if (!activeSub) {
             await sql`UPDATE users SET plan_id = 'signal' WHERE id = ${targetUser.id}`;
-            return { success: true, message: "No active Stripe subscription found. Reset user to free Signal plan." };
+            return { success: true, message: "No active Stripe subscription found. Reset user to free Spark plan." };
         }
 
         const priceId = activeSub.items.data[0]?.price.id;
@@ -2074,7 +2074,7 @@ export async function adminCancelUserSubscription(userId: string, options?: { im
             } catch {}
             return {
                 success: true,
-                message: `User subscription canceled immediately and reverted to free Signal tier. ${stripeMsg}`.trim(),
+                message: `User subscription canceled immediately and reverted to free Spark tier. ${stripeMsg}`.trim(),
             };
         } else {
             await sql`

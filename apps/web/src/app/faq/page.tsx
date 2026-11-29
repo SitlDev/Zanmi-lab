@@ -30,8 +30,8 @@ const FAQ_ITEMS = [
         answer: 'Yes. All chat history, personal memories, voice logs, and media exchanges are 100% encrypted in our secure sanctuary database. We do not sell your personal data to third parties.'
     },
     {
-        question: 'What is the difference between Signal (Free) and Zanmi+?',
-        answer: 'The free Signal tier includes unlimited text messaging and standard dynamic photo generation suitable for relationship phases 1 and 2. Zanmi+ is $99/yr (~$8.25/mo, billed yearly) or $9.99/mo — save 17% on the annual plan. It unlocks 100% uncensored adult media, real-time voice calls, haptic toy pairing, custom backstory tools, and progression to Phase 3, 4, and 5.'
+        question: 'What is the difference between Spark (Free) and Zanmi+?',
+        answer: 'The free Spark tier includes unlimited text messaging and standard dynamic photo generation suitable for relationship phases 1 and 2. Zanmi+ is $99/yr (~$8.25/mo, billed yearly) or $9.99/mo — save 17% on the annual plan. It unlocks 100% uncensored adult media, real-time voice calls, haptic toy pairing, custom backstory tools, and progression to Phase 3, 4, and 5.'
     },
     {
         question: 'How do Voice Calls and Live Vision work?',
