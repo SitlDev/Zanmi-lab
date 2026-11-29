@@ -1,0 +1,5 @@
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads/clips/scene_1_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads/clips/scene_2_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads/clips/scene_3_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads/clips/scene_4_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads/clips/scene_5_std.mp4'

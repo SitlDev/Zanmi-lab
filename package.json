@@ -1,0 +1,25 @@
+{
+    "name": "zanmi",
+    "private": true,
+    "packageManager": "npm@10.2.4",
+    "engines": {
+        "node": ">=22.11.0"
+    },
+    "scripts": {
+        "build": "turbo build",
+        "dev": "turbo dev",
+        "lint": "turbo lint",
+        "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    },
+    "devDependencies": {
+        "prettier": "^3.1.0",
+        "turbo": "latest"
+    },
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "dependencies": {
+        "stripe": "^21.0.1"
+    }
+}

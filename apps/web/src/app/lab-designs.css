@@ -1,0 +1,125 @@
+/*
+ * ZANMI DESIGN LAB — five candidate design directions.
+ * Active only when NEXT_PUBLIC_DESIGN_LAB=1 and a design is picked in the
+ * floating Design Lab switcher (or via ?design=<id> in the URL).
+ * Each block only overrides existing design tokens, so every page restyles
+ * without touching copy or markup. Concept mockups: see DESIGN_LAB.md.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap');
+
+/* 1 · Midnight Velvet — evolved current brand: oxblood, rose, gold, cinematic */
+html[data-lab-design="midnight-velvet"] {
+    --color-bg-primary: #0b0607;
+    --color-bg-secondary: rgba(255, 235, 225, 0.03);
+    --color-bg-elevated: #150b0d;
+    --color-surface: rgba(255, 235, 225, 0.05);
+    --color-border: rgba(201, 168, 76, 0.16);
+    --color-accent-primary: #c8566a;
+    --color-accent-secondary: #8e2b3c;
+    --color-accent-warm: #d4b062;
+    --color-text-primary: rgba(252, 244, 236, 0.94);
+    --color-text-secondary: rgba(252, 244, 236, 0.68);
+    --color-text-muted: rgba(252, 244, 236, 0.3);
+    --color-partner-glow: rgba(200, 86, 106, 0.24);
+    --font-display: 'Cormorant Garamond', 'Playfair Display', serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --radius-md: 10px;
+    --radius-lg: 20px;
+    --shadow-card: 0 10px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(212, 176, 98, 0.08);
+}
+
+/* 2 · Morning Letter — warm, editorial, journal-like, trust-first */
+html[data-lab-design="morning-letter"] {
+    --color-bg-primary: #f8f4ec;
+    --color-bg-secondary: #fffdf8;
+    --color-bg-elevated: #ffffff;
+    --color-surface: #efe8db;
+    --color-border: rgba(60, 45, 30, 0.14);
+    --color-accent-primary: #6f9483;
+    --color-accent-secondary: #4f7364;
+    --color-accent-warm: #b8865a;
+    --color-text-primary: #2a211b;
+    --color-text-secondary: #67584c;
+    --color-text-muted: rgba(42, 33, 27, 0.38);
+    --color-success: #5a9e6e;
+    --color-danger: #c26a5e;
+    --color-partner-glow: rgba(111, 148, 131, 0.16);
+    --font-display: 'Fraunces', 'Georgia', serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --radius-md: 12px;
+    --radius-lg: 22px;
+    --shadow-card: 0 1px 2px rgba(60, 45, 30, 0.06), 0 8px 24px rgba(60, 45, 30, 0.06);
+    --shadow-modal: 0 24px 60px rgba(60, 45, 30, 0.16);
+}
+
+/* 3 · Signal Glass — product-led, aurora gradients, frosted glass, modern sans */
+html[data-lab-design="signal-glass"] {
+    --color-bg-primary: #070a1a;
+    --color-bg-secondary: rgba(160, 170, 255, 0.04);
+    --color-bg-elevated: #0e1330;
+    --color-surface: rgba(255, 255, 255, 0.07);
+    --color-border: rgba(255, 255, 255, 0.12);
+    --color-accent-primary: #f0679b;
+    --color-accent-secondary: #8b6cff;
+    --color-accent-warm: #6fd3ff;
+    --color-text-primary: rgba(244, 246, 255, 0.95);
+    --color-text-secondary: rgba(244, 246, 255, 0.66);
+    --color-text-muted: rgba(244, 246, 255, 0.3);
+    --color-partner-glow: rgba(139, 108, 255, 0.28);
+    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --radius-md: 14px;
+    --radius-lg: 28px;
+    --shadow-card: 0 8px 32px rgba(10, 8, 40, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html[data-lab-design="signal-glass"] body {
+    background:
+        radial-gradient(60% 50% at 80% 0%, rgba(240, 103, 155, 0.18), transparent 70%),
+        radial-gradient(50% 40% at 10% 20%, rgba(139, 108, 255, 0.16), transparent 70%),
+        var(--color-bg-primary);
+    background-attachment: fixed;
+}
+
+/* 4 · The Roster — dating-app energy, charcoal + coral, bold sans */
+html[data-lab-design="the-roster"] {
+    --color-bg-primary: #141414;
+    --color-bg-secondary: rgba(255, 255, 255, 0.03);
+    --color-bg-elevated: #1d1d1d;
+    --color-surface: rgba(255, 255, 255, 0.06);
+    --color-border: rgba(255, 255, 255, 0.1);
+    --color-accent-primary: #ff6b57;
+    --color-accent-secondary: #e0483a;
+    --color-accent-warm: #ffc56b;
+    --color-text-primary: #f6f3f0;
+    --color-text-secondary: rgba(246, 243, 240, 0.66);
+    --color-text-muted: rgba(246, 243, 240, 0.3);
+    --color-partner-glow: rgba(255, 107, 87, 0.22);
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+}
+
+/* 5 · Phase Journey — dusk gradient, narrative, constellation */
+html[data-lab-design="phase-journey"] {
+    --color-bg-primary: #120f2a;
+    --color-bg-secondary: rgba(255, 210, 190, 0.04);
+    --color-bg-elevated: #1b1739;
+    --color-surface: rgba(255, 220, 200, 0.07);
+    --color-border: rgba(255, 210, 190, 0.13);
+    --color-accent-primary: #ff9e7d;
+    --color-accent-secondary: #c06b8f;
+    --color-accent-warm: #ffd59a;
+    --color-text-primary: rgba(255, 244, 236, 0.95);
+    --color-text-secondary: rgba(255, 244, 236, 0.66);
+    --color-text-muted: rgba(255, 244, 236, 0.3);
+    --color-partner-glow: rgba(255, 158, 125, 0.22);
+    --font-display: 'Instrument Serif', 'Georgia', serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --radius-md: 12px;
+    --radius-lg: 24px;
+}
+html[data-lab-design="phase-journey"] body {
+    background: linear-gradient(180deg, #120f2a 0%, #241a44 55%, #4a2a4a 85%, #6b3a45 100%);
+    background-attachment: fixed;
+}

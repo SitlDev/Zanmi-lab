@@ -1,0 +1,277 @@
+/*
+ * Zanmi admin — "Soft Light" theme layer.
+ *
+ * The admin page was written for a dark theme (text-white, bg-white/5, bg-black/60, ...).
+ * Rather than rewrite ~10k lines of class names, everything inside `.admin-light` is
+ * remapped here: theme variables flip to the light palette, and the hard-coded dark
+ * utilities are re-pointed to light equivalents. Selectors are prefixed with
+ * `.admin-light` so they outrank plain Tailwind utilities and never leak into the app.
+ *
+ * Kept dark on purpose: modal backdrops (fixed inset-0), photo caption overlays
+ * (absolute inset-0 gradients) and solid bg-black blocks (terminal output).
+ */
+
+.admin-light {
+    --al-bg: #f6f4fb;
+    --al-card: #ffffff;
+    --al-sunken: #f8f6fd;
+    --al-tint: #f1edff;
+    --al-line: #e7e2f1;
+    --al-line-strong: #d6cfe8;
+    --al-ink: #1f1a2e;
+    --al-ink-2: #3d3650;
+    --al-ink-3: #6b6480;
+    --al-ink-4: #8a84a0;
+    --al-violet: #6d4ae8;
+    --al-violet-dark: #4f30c9;
+    --al-coral: #e8604f;
+
+    /* App theme variables used via bg-bg-*, text-text-*, accent-* classes */
+    --color-bg-primary: var(--al-bg);
+    --color-bg-secondary: #ffffff;
+    --color-bg-elevated: #ffffff;
+    --color-surface: var(--al-tint);
+    --color-border: var(--al-line);
+    --color-accent-primary: var(--al-violet);
+    --color-accent-secondary: var(--al-violet-dark);
+    --color-accent-warm: var(--al-coral);
+    --color-text-primary: var(--al-ink);
+    --color-text-secondary: #4a4360;
+    --color-text-muted: var(--al-ink-4);
+    --color-success: #15803d;
+    --color-warning: #b45309;
+    --color-danger: #dc2626;
+    --color-partner-glow: rgba(109, 74, 232, 0.12);
+
+    background: var(--al-bg);
+    color: var(--al-ink);
+    color-scheme: light;
+    font-feature-settings: "tnum" 0;
+}
+
+.admin-light ::selection { background: rgba(109, 74, 232, 0.18); }
+
+/* ── Cards used by the new Overview ─────────────────────────────────────── */
+.admin-light .al-card {
+    background: var(--al-card);
+    border: 1px solid var(--al-line);
+    box-shadow: 0 1px 2px rgba(31, 26, 46, 0.04), 0 4px 16px rgba(31, 26, 46, 0.04);
+}
+
+/* ── Surfaces: translucent black panels → white cards ───────────────────── */
+.admin-light .bg-black\/20,
+.admin-light .bg-black\/30,
+.admin-light .bg-black\/40,
+.admin-light .bg-black\/50,
+.admin-light .bg-black\/60,
+.admin-light .bg-black\/70,
+.admin-light .bg-black\/80,
+.admin-light .bg-black\/90,
+.admin-light .bg-slate-950\/90,
+.admin-light .bg-slate-900\/60,
+.admin-light .bg-bg-primary\/75 {
+    background-color: var(--al-card);
+    box-shadow: 0 1px 2px rgba(31, 26, 46, 0.04);
+}
+.admin-light .backdrop-blur-xl,
+.admin-light .backdrop-blur-2xl,
+.admin-light .backdrop-blur-3xl { backdrop-filter: none; }
+
+/* Nested panels (white-on-dark tints) → soft lavender wells */
+.admin-light .bg-white\/\[0\.01\],
+.admin-light .bg-white\/\[0\.02\],
+.admin-light .bg-white\/2,
+.admin-light .bg-white\/3,
+.admin-light .bg-white\/5 { background-color: var(--al-sunken); }
+.admin-light .bg-white\/10,
+.admin-light .bg-white\/20,
+.admin-light .bg-white\/30,
+.admin-light .bg-white\/40 { background-color: var(--al-tint); }
+.admin-light .bg-gray-600\/30,
+.admin-light .bg-gray-500\/20 { background-color: #eeebf4; }
+
+.admin-light .hover\:bg-white\/\[0\.015\]:hover,
+.admin-light .hover\:bg-white\/\[0\.02\]:hover,
+.admin-light .hover\:bg-white\/2:hover,
+.admin-light .hover\:bg-white\/5:hover { background-color: var(--al-sunken); }
+.admin-light .hover\:bg-white\/10:hover,
+.admin-light .hover\:bg-white\/20:hover,
+.admin-light .hover\:bg-gray-600\/50:hover { background-color: var(--al-tint); }
+.admin-light .hover\:bg-black\/80:hover { background-color: var(--al-tint); }
+
+/* Old stats header gradient */
+.admin-light .bg-gradient-to-r.from-black\/80 { background-image: none; background-color: var(--al-card); }
+
+/* ── Borders ────────────────────────────────────────────────────────────── */
+.admin-light .border-white\/5,
+.admin-light .border-white\/10 { border-color: var(--al-line); }
+.admin-light .border-white\/15,
+.admin-light .border-white\/20,
+.admin-light .border-white\/80,
+.admin-light .border-gray-300,
+.admin-light .border-gray-500\/30,
+.admin-light .border-slate-700\/40 { border-color: var(--al-line-strong); }
+.admin-light .border-white { border-color: var(--al-line-strong); }
+.admin-light .hover\:border-white\/10:hover,
+.admin-light .hover\:border-white\/20:hover,
+.admin-light .hover\:border-slate-500\/50:hover { border-color: #c4b9e6; }
+.admin-light .divide-white\/5 > :not([hidden]) ~ :not([hidden]) { border-color: var(--al-line); }
+
+/* ── Text ───────────────────────────────────────────────────────────────── */
+.admin-light .text-white,
+.admin-light .text-white\/90,
+.admin-light .text-gray-100,
+.admin-light .text-gray-200 { color: var(--al-ink); }
+.admin-light .text-white\/80,
+.admin-light .text-white\/70,
+.admin-light .text-gray-300 { color: var(--al-ink-2); }
+.admin-light .text-white\/60,
+.admin-light .text-white\/50,
+.admin-light .text-gray-400,
+.admin-light .text-gray-500 { color: var(--al-ink-3); }
+.admin-light .text-white\/40,
+.admin-light .text-white\/30,
+.admin-light .text-gray-600 { color: var(--al-ink-4); }
+.admin-light .hover\:text-white:hover,
+.admin-light .group:hover .group-hover\:text-white { color: var(--al-ink); }
+
+.admin-light input::placeholder,
+.admin-light textarea::placeholder { color: var(--al-ink-4); }
+
+/* Inputs: dark wells → white fields */
+.admin-light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-light textarea,
+.admin-light select {
+    color: var(--al-ink);
+}
+.admin-light select option { background: #fff; color: var(--al-ink); }
+
+/* Pastel tints were for dark backgrounds — deepen them for white */
+.admin-light .text-emerald-200, .admin-light .text-emerald-300, .admin-light .text-emerald-400 { color: #047857; }
+.admin-light .text-green-300, .admin-light .text-green-400 { color: #15803d; }
+.admin-light .text-amber-200, .admin-light .text-amber-300, .admin-light .text-amber-400,
+.admin-light .text-yellow-300, .admin-light .text-yellow-400 { color: #b45309; }
+.admin-light .text-orange-300, .admin-light .text-orange-400 { color: #c2410c; }
+.admin-light .text-rose-200, .admin-light .text-rose-300, .admin-light .text-rose-400,
+.admin-light .text-red-300, .admin-light .text-red-400 { color: #be123c; }
+.admin-light .text-pink-300, .admin-light .text-pink-400 { color: #be185d; }
+.admin-light .text-purple-200, .admin-light .text-purple-300, .admin-light .text-purple-400,
+.admin-light .text-violet-300, .admin-light .text-violet-400 { color: #6d28d9; }
+.admin-light .text-indigo-300, .admin-light .text-indigo-400 { color: #4338ca; }
+.admin-light .text-blue-200, .admin-light .text-blue-300, .admin-light .text-blue-400 { color: #1d4ed8; }
+.admin-light .text-sky-300, .admin-light .text-sky-400 { color: #0369a1; }
+.admin-light .text-cyan-300, .admin-light .text-cyan-400 { color: #0e7490; }
+.admin-light .text-teal-300, .admin-light .text-teal-400 { color: #0f766e; }
+
+/* ── Keep white text on solid colored fills ─────────────────────────────── */
+.admin-light :is(.bg-accent-primary, .bg-accent-secondary, .bg-black, .bg-emerald-500, .bg-emerald-600,
+    .bg-green-500, .bg-green-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600,
+    .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-purple-500, .bg-purple-600,
+    .bg-violet-500, .bg-violet-600, .bg-pink-500, .bg-pink-600, .bg-sky-500, .bg-sky-600,
+    .bg-orange-500, .bg-orange-600, .bg-amber-600, .bg-gray-500, .bg-gray-600):is(.text-white, .text-white\/90, .text-white\/80, .text-white\/70),
+.admin-light :is(.bg-accent-primary, .bg-accent-secondary, .bg-black, .bg-emerald-500, .bg-emerald-600,
+    .bg-green-500, .bg-green-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600,
+    .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-purple-500, .bg-purple-600,
+    .bg-violet-500, .bg-violet-600, .bg-pink-500, .bg-pink-600, .bg-sky-500, .bg-sky-600,
+    .bg-orange-500, .bg-orange-600, .bg-amber-600, .bg-gray-500, .bg-gray-600) :is(.text-white, .text-white\/90, .text-white\/80, .text-white\/70) {
+    color: #ffffff;
+}
+/* Buttons that fill with a solid color on hover keep white text on hover */
+.admin-light :is([class~="hover:bg-accent-primary"], [class~="hover:bg-emerald-500"], [class~="hover:bg-emerald-600"],
+    [class~="hover:bg-rose-500"], [class~="hover:bg-rose-600"], [class~="hover:bg-red-500"], [class~="hover:bg-red-600"],
+    [class~="hover:bg-blue-500"], [class~="hover:bg-blue-600"], [class~="hover:bg-purple-500"], [class~="hover:bg-purple-600"],
+    [class~="hover:bg-indigo-500"], [class~="hover:bg-indigo-600"], [class~="hover:bg-amber-500"], [class~="hover:bg-orange-500"],
+    [class~="hover:bg-pink-500"], [class~="hover:bg-sky-500"]):hover:is(.text-white, .hover\:text-white),
+.admin-light :is([class~="hover:bg-accent-primary"], [class~="hover:bg-emerald-600"], [class~="hover:bg-rose-500"],
+    [class~="hover:bg-rose-600"], [class~="hover:bg-red-500"], [class~="hover:bg-red-600"], [class~="hover:bg-blue-600"],
+    [class~="hover:bg-purple-600"], [class~="hover:bg-indigo-600"]):hover :is(.text-white, svg) {
+    color: #ffffff;
+}
+
+/* ── Keep dark: modal backdrops, photo overlays, terminal blocks ────────── */
+.admin-light .fixed.inset-0:is(.bg-black\/70, .bg-black\/80, .bg-black\/90) {
+    background-color: rgba(31, 26, 46, 0.55);
+    box-shadow: none;
+}
+.admin-light .absolute.inset-0.bg-gradient-to-t { background-color: transparent; box-shadow: none; }
+.admin-light .absolute.inset-0.bg-gradient-to-t :is(.text-white, .text-white\/80, .text-white\/70, .text-gray-300, .text-gray-400) {
+    color: #ffffff;
+}
+.admin-light .bg-black { background-color: #1f1a2e; }
+
+/* Soften heavy dark-mode shadows */
+.admin-light .shadow-2xl { box-shadow: 0 1px 2px rgba(31, 26, 46, 0.05), 0 8px 24px rgba(31, 26, 46, 0.06); }
+.admin-light .shadow-xl { box-shadow: 0 1px 2px rgba(31, 26, 46, 0.05), 0 6px 18px rgba(31, 26, 46, 0.05); }
+.admin-light .shadow-lg { box-shadow: 0 1px 2px rgba(31, 26, 46, 0.05), 0 4px 12px rgba(31, 26, 46, 0.05); }
+.admin-light .drop-shadow { filter: none; }
+
+/* Scrollbars */
+.admin-light ::-webkit-scrollbar-thumb { background: #d6cfe8; border-radius: 999px; }
+.admin-light ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Accent opacity variants ────────────────────────────────────────────────
+ * Tailwind can't apply /NN opacity to the var()-based accent colors, so these
+ * classes compile to nothing. Give them real violet tints in the light theme. */
+.admin-light .bg-accent-primary\/5 { background-color: rgba(109, 74, 232, 0.05); }
+.admin-light .bg-accent-primary\/10 { background-color: rgba(109, 74, 232, 0.08); }
+.admin-light .bg-accent-primary\/20 { background-color: rgba(109, 74, 232, 0.12); }
+.admin-light .bg-accent-primary\/30 { background-color: rgba(109, 74, 232, 0.16); }
+.admin-light .bg-accent-primary\/70 { background-color: rgba(109, 74, 232, 0.85); color: #fff; }
+.admin-light .bg-accent-warm\/5 { background-color: rgba(232, 96, 79, 0.06); }
+.admin-light .hover\:bg-accent-primary\/15:hover,
+.admin-light .hover\:bg-accent-primary\/20:hover { background-color: rgba(109, 74, 232, 0.12); }
+.admin-light .hover\:bg-accent-primary\/30:hover { background-color: rgba(109, 74, 232, 0.18); }
+.admin-light .hover\:bg-accent-primary\/80:hover,
+.admin-light .hover\:bg-accent-primary\/85:hover { background-color: var(--al-violet-dark); }
+.admin-light .border-accent-primary\/10,
+.admin-light .border-accent-primary\/15,
+.admin-light .border-accent-primary\/20,
+.admin-light .border-accent-primary\/25 { border-color: rgba(109, 74, 232, 0.2); }
+.admin-light .border-accent-primary\/30,
+.admin-light .border-accent-primary\/40 { border-color: rgba(109, 74, 232, 0.32); }
+.admin-light .border-accent-primary\/50,
+.admin-light .border-accent-primary\/60 { border-color: rgba(109, 74, 232, 0.5); }
+.admin-light .hover\:border-accent-primary\/30:hover,
+.admin-light .hover\:border-accent-primary\/40:hover,
+.admin-light .hover\:border-accent-primary\/60:hover,
+.admin-light .focus\:border-accent-primary\/60:focus { border-color: rgba(109, 74, 232, 0.5); }
+.admin-light .text-accent-primary\/90 { color: var(--al-violet); }
+.admin-light .to-accent-primary\/20 { --tw-gradient-to: rgba(109, 74, 232, 0.12) var(--tw-gradient-to-position); }
+
+/* Hard-coded near-black panels (email previews, login card) */
+.admin-light .bg-\[\#0d0a0b\] { background-color: var(--al-sunken); }
+.admin-light .bg-\[\#0a0708\] { background-color: var(--al-card); }
+
+/* Headings: the app uses a serif display face; the admin uses the UI sans */
+.admin-light :is(h1, h2, h3, h4) { font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; font-style: normal; }
+.admin-light .font-display { font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
+.admin-light .font-display.italic { font-style: normal; }
+
+/* Deep "-950/-900" tinted panels from the dark theme → pale tints of the same hue */
+.admin-light .bg-gradient-to-r.from-emerald-950\/40 { background-image: none; background-color: #f2fbf6; }
+.admin-light :is(.bg-emerald-950\/10, .bg-emerald-950\/40, .bg-emerald-950\/60, .bg-emerald-950\/80, .bg-emerald-950\/90) { background-color: #ecfdf5; }
+.admin-light :is(.bg-rose-950\/60, .bg-rose-950\/80, .bg-rose-950\/95) { background-color: #fff1f2; }
+.admin-light :is(.bg-amber-950\/60, .bg-amber-950\/95) { background-color: #fffbeb; }
+.admin-light :is(.bg-purple-950\/10, .bg-purple-950\/40, .bg-purple-950\/80) { background-color: #f5f3ff; }
+.admin-light :is(.bg-blue-950\/40, .bg-blue-950\/90) { background-color: #eff6ff; }
+.admin-light .bg-cyan-950\/80 { background-color: #ecfeff; }
+.admin-light .bg-sky-950\/10 { background-color: #f0f9ff; }
+
+/* Terminal stays dark (it's a console): restore light-on-dark text inside it */
+.admin-light .bg-\[\#0c0a0c\] { background-color: #1f1a2e; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-white, .text-white\/90, .text-white\/80, .text-gray-100, .text-gray-200) { color: #f4f2fa; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-white\/70, .text-white\/60, .text-gray-300, .text-gray-400) { color: #c9c3dc; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-white\/50, .text-white\/40, .text-white\/30, .text-gray-500, .text-gray-600, .text-text-muted) { color: #9a93b3; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-emerald-300, .text-emerald-400) { color: #6ee7b7; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-amber-300, .text-amber-400) { color: #fcd34d; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-rose-300, .text-rose-400, .text-red-400) { color: #fda4af; }
+.admin-light .bg-\[\#0c0a0c\] :is(.text-blue-300, .text-blue-400, .text-sky-300, .text-sky-400) { color: #93c5fd; }
+.admin-light .bg-\[\#0c0a0c\] :is(.border-white\/10, .border-white\/5) { border-color: rgba(255, 255, 255, 0.12); }
+.admin-light .bg-\[\#0c0a0c\] :is(.bg-white\/5, .bg-white\/10, .bg-black\/40, .bg-black\/60) { background-color: rgba(255, 255, 255, 0.06); box-shadow: none; }
+.admin-light .bg-\[\#0c0a0c\] input { color: #f4f2fa; }
+
+/* Opacity variants of the theme surfaces also compile to nothing; give the opaque ones a fill */
+.admin-light :is(.bg-bg-secondary\/95, .bg-bg-secondary\/70, .bg-bg-primary\/80, .bg-bg-primary\/60) { background-color: rgba(255, 255, 255, 0.96); }
+.admin-light :is(.bg-bg-secondary\/30, .bg-bg-secondary\/40, .bg-bg-primary\/50) { background-color: var(--al-sunken); }
+.admin-light .hover\:bg-bg-primary\/70:hover { background-color: var(--al-tint); }
+.admin-light .bg-\[\#040203\] { background-color: var(--al-sunken); }

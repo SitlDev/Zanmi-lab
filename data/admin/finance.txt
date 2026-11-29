@@ -1,0 +1,9 @@
+# type | field | value | notes
+# month rows: month | YYYY-MM | visits | unique | revenue | notes
+# cost rows:  cost | name | monthly_amount | notes
+# model rows: model | partner | ... | ... | rate | notes
+setting | currency | USD | 
+month | 2026-10 | 0 | 0 | 0 | Starting month — fill visits, uniques, and revenue
+cost | Hosting (Railway/Vercel) | 0 | Update with actual monthly cost
+cost | Image/video APIs (ModelsLab, etc.) | 0 | Update with actual monthly cost
+cost | Stripe fees | 0 | ~2.9% + $0.30 per charge

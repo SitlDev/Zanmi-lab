@@ -1,0 +1,6 @@
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_1_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_2_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_3_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_4_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_5_std.mp4'
+file '/Users/amn/Documents/GitHub/Claude/VirtualHeart/assets/facebook_ads_v3/clips/scene_6_std.mp4'

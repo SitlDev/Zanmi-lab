@@ -1,0 +1,11 @@
+{
+    "name": "@zanmi/core",
+    "version": "0.2.0",
+    "private": true,
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "dependencies": {
+        "openai": "^4.40.2",
+        "@google/generative-ai": "^0.11.0"
+    }
+}

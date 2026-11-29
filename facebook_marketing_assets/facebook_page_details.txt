@@ -1,0 +1,63 @@
+===================================================================
+ZANMI.APP OFFICIAL — FACEBOOK PAGE FORM VALUES (COPY & PASTE READY)
+Design Aesthetic: Dark Obsidian (#0d0a0b), Rose Gold (#c4626a), Warm Gold (#fbbf24)
+===================================================================
+
+1. PAGE NAME (Max 75 characters):
+-------------------------------------------------------------------
+Zanmi - Next-Gen AI Companion & Soulmate
+
+Alternative Options:
+• Zanmi AI Companion
+• Zanmi — Your Partner Remembers Everything
+
+
+2. CATEGORY (Select up to 3):
+-------------------------------------------------------------------
+1. Software Company
+2. Artificial Intelligence Company
+3. App
+
+
+3. BIO (Exact length: 96 / 100 characters max):
+-------------------------------------------------------------------
+Your 24/7 AI companion featuring real-time voice calls, photo sharing & deep emotional memory.
+
+
+4. WEBSITE URL:
+-------------------------------------------------------------------
+https://zanmi.app
+
+
+5. CONTACT EMAIL:
+-------------------------------------------------------------------
+hello@zanmi.app
+
+
+6. ACTION BUTTON (CTA):
+-------------------------------------------------------------------
+Button Type: Use App (or Learn More)
+Destination URL: https://zanmi.app
+
+
+7. ABOUT / FULL DESCRIPTION:
+-------------------------------------------------------------------
+Zanmi is a next-generation AI companion designed for deep emotional connection, real-time vocal conversations, and memory persistence. 
+
+Key Features:
+• Real-Time Voice Synthesis: Talk with your companion with ultra-low vocal latency.
+• Vision & Photo Exchange: Shared visual cards and atmospheric scene generation.
+• Permanent Memory & Mind Map: Your partner remembers past conversations, preferences, and milestones.
+• Tailored Companion Personalities: Customize identity, regional accent, background, and emotional register.
+
+Start your connection today at https://zanmi.app — Zanmi+ starts at $9.99/mo or save 17% with annual at $99/yr.
+
+
+8. IMAGE ASSETS & EXACT DIMENSIONS:
+-------------------------------------------------------------------
+• Profile Picture (800x800 px): facebook_marketing_assets/profile_picture.png
+• Cover Banner (1640x624 px): facebook_marketing_assets/cover_photo.png
+• Feed Post/Ad (1200x1200 px): facebook_marketing_assets/facebook_ad_feed_1x1.png
+• Story/Reels Banner (1080x1920 px): facebook_marketing_assets/facebook_ad_story_9x16.png
+• Open Graph Share Image (1200x630 px): facebook_marketing_assets/facebook_og_share.png
+===================================================================
