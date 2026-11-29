@@ -1,14 +1,13 @@
 /**
- * Character card import = create a NEW companion. It must never change the companion a user already has.
+ * Character card import = create a NEW companion. It must never change a companion the user already has.
  *
- * Zanmi holds one companion per account today: every read is `partners WHERE user_id = ... LIMIT 1` and the
- * lorebook (partner_lore) is keyed by user only. So the companion limit is 1 on every plan. When a user is at
- * the limit, the import is refused with a clear message instead of overwriting anything.
+ * Multi-companion: an account may hold up to its plan's limit of (non-archived) companions. At the limit
+ * the import is refused with a clear message instead of overwriting anything.
  */
 import { MIN_COMPANION_AGE, MAX_COMPANION_AGE } from './age-policy';
 
-/** Companions an account may have, per plan. Raise these only once multiple companions are supported. */
-export const COMPANION_LIMITS: Record<string, number> = { signal: 1, soulmate: 1 };
+/** Companions an account may have, per plan (archived companions don't count). Zanmi+ matches Kindroid's 10. */
+export const COMPANION_LIMITS: Record<string, number> = { signal: 1, soulmate: 10 };
 
 export function companionLimitForPlan(planId?: string | null): number {
     return COMPANION_LIMITS[planId || 'signal'] ?? 1;
@@ -16,8 +15,11 @@ export function companionLimitForPlan(planId?: string | null): number {
 
 export function companionLimitMessage(currentName: string | null | undefined, limit: number): string {
     const who = currentName ? currentName : 'your current companion';
-    return `Your plan includes ${limit} companion${limit === 1 ? '' : 's'}, and ${who} already fills ${limit === 1 ? 'it' : 'them'}. `
-        + `Zanmi can't hold another companion yet, so this card wasn't imported. Nothing about ${who} was changed.`;
+    if (limit <= 1) {
+        return `Your plan includes 1 companion, and ${who} already fills it. Upgrade to Zanmi+ for up to ${COMPANION_LIMITS.soulmate} companions. `
+            + `Nothing about ${who} was changed.`;
+    }
+    return `Your plan includes ${limit} companions and they're all in use. Archive one to make room. Nothing about ${who} was changed.`;
 }
 
 export interface CardLoreEntry { key: string; value: string }

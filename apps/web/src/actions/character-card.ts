@@ -2,7 +2,8 @@
 
 import { sql } from '@/lib/db';
 import { getAuthUser } from '@/lib/session';
-import { companionLimitForPlan, companionLimitMessage, parseCharacterCard } from '@/lib/character-card-import';
+import { companionLimitMessage, parseCharacterCard } from '@/lib/character-card-import';
+import { activePartnerIdSql } from '@/lib/active-companion';
 
 export type ImportCardResult =
     | { success: true; partnerId: string; name: string; loreSaved: number; loreFailed: boolean }
@@ -24,12 +25,10 @@ export async function importCharacterCardAsNewCompanion(cardJson: any): Promise<
     }
 
     try {
-        const [userRows, partnerRows] = await Promise.all([
-            sql`SELECT plan_id FROM users WHERE id = ${user.id} LIMIT 1`,
-            sql`SELECT id, name FROM partners WHERE user_id = ${user.id}`,
-        ]);
-        const limit = companionLimitForPlan(userRows[0]?.plan_id);
-        if (partnerRows.length >= limit) {
+        const partnerRows = await sql`SELECT id, name FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
+        const { companionLimitForUser } = await import('@/actions/companions');
+        const { limit, count } = await companionLimitForUser(user.id);
+        if (count >= limit) {
             return { success: false, code: 'companion_limit', error: companionLimitMessage(partnerRows[0]?.name, limit) };
         }
 
@@ -62,7 +61,7 @@ export async function importCharacterCardAsNewCompanion(cardJson: any): Promise<
                 .catch((e: any) => console.warn('[importCharacterCard] memory_summary not saved:', e?.message));
         }
 
-        // Lorebook onto the new companion (the account had no companion, so no older lore is mixed in).
+        // Lorebook onto the new companion (manifestPartner made it the active one, so lore is scoped to it).
         let loreSaved = 0;
         let loreFailed = false;
         if (card.lore.length) {

@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 
 import { sql, upsertTable, updateTable } from '@/lib/db';
-import { resolveCompanionIdForWrite, withCompanionId, companionScope, activePartnerIdSql, updateActivePartner } from '@/lib/active-companion';
+import { upsertRelationshipState, resolveCompanionIdForWrite, withCompanionId, companionScope, activePartnerIdSql, updateActivePartner } from '@/lib/active-companion';
 import { revalidatePath } from 'next/cache';
 import { RELATIONSHIP_PHASES } from '@zanmi/core/constants';
 import { getAuthUser } from '@/lib/session';
@@ -36,7 +36,7 @@ export async function syncRelationshipState(state: {
             payload.metadata = JSON.stringify(state.metadata);
         }
 
-        await upsertTable('relationship_state', ['user_id'], await withCompanionId(user.id, payload));
+        await upsertRelationshipState(user.id, payload);
 
         if (state.timezone) {
             await updateTable('users', { id: user.id }, { timezone: state.timezone });
@@ -226,10 +226,11 @@ export async function manifestPartner(partnerData: {
 
         // createOnly: refuse before any side effect (user profile, selfie jobs) if a companion already exists.
         if (partnerData.createOnly) {
-            // mc:user-wide: createOnly refuses when ANY companion exists (limits/import change in Phase 4)
-            const already = await sql`SELECT id FROM partners WHERE user_id = ${user.id} LIMIT 1`;
-            if (already.length > 0) {
-                return { success: false, code: 'companion_limit', error: 'A companion already exists on this account.' };
+            // Multi-companion: createOnly adds a NEW companion when the plan has room; it never edits one.
+            const { companionLimitForUser } = await import('@/actions/companions');
+            const { limit, count } = await companionLimitForUser(user.id);
+            if (count >= limit) {
+                return { success: false, code: 'companion_limit', error: `Your plan includes ${limit} companion${limit === 1 ? '' : 's'} and you have ${count}.` };
             }
         }
 
@@ -318,7 +319,10 @@ export async function manifestPartner(partnerData: {
         }
 
         // Check if partner already exists
-        const existing = await sql`SELECT id, custom_avatar_url, character_sheet_url FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
+        // createOnly never looks at (or updates) the current companion.
+        const existing = partnerData.createOnly
+            ? []
+            : await sql`SELECT id, custom_avatar_url, character_sheet_url FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
 
         // Custom avatars: the portrait is generated before this row exists, so its URL may not have been
         // saved anywhere yet. Use the URL the client sent, else the row's, else the user's newest stored portrait.
@@ -452,6 +456,13 @@ export async function manifestPartner(partnerData: {
             )
         `;
         
+        // Multi-companion: a newly created companion becomes the active one.
+        try {
+            await sql`UPDATE users SET active_partner_id = ${partnerId} WHERE id = ${user.id}`;
+        } catch (e: any) {
+            console.warn('[manifestPartner] could not set active companion:', e?.code ?? e?.message);
+        }
+
         // ── Background Character Sheet Generation ─────────────────────────────────
         // Generate a 4-panel character sheet (front, 3/4, profile, face close-up) in the
         // background. The face close-up will be used as IP-Adapter reference for all images.
@@ -488,12 +499,12 @@ export async function manifestPartner(partnerData: {
 
 
         // Initialize relationship state
-        await upsertTable('relationship_state', ['user_id'], await withCompanionId(user.id, {
-            user_id: user.id,
+        await upsertRelationshipState(user.id, {
+            partner_id: partnerId,
             phase_id: 1,
             health_score: 50,
             last_active: new Date().toISOString()
-        }));
+        });
 
         // Capture timezone
         if (partnerData.timezone) {
@@ -806,6 +817,7 @@ export async function deleteAssistantReplies(dbIds: string[]) {
     const ids = (dbIds || []).filter((x) => typeof x === 'string' && x.length > 0).slice(0, 20);
     if (!ids.length) return { success: true, deleted: 0 };
     try {
+        // mc:user-wide: deletes specific message ids the user owns (the reply being replaced), whichever companion
         const rows = await sql`DELETE FROM messages WHERE user_id = ${user.id} AND role = 'assistant' AND id::text IN ${sql(ids)} RETURNING id`;
         return { success: true, deleted: rows.length };
     } catch (err: any) {

@@ -29,6 +29,8 @@ export default function OnboardingPage() {
     const { step, data, updateData, nextStep, prevStep } = useOnboardingStore();
     const [isManifesting, setIsManifesting] = useState(false);
     const [checking, setChecking] = useState(true);
+    // Multi-companion: /onboarding?new=1 adds another companion without touching the current one.
+    const [newCompanion, setNewCompanion] = useState(false);
 
     // Meta pixel: count a new signup once per browser (no-op until the pixel ID is set).
     useEffect(() => {
@@ -138,6 +140,18 @@ export default function OnboardingPage() {
     useEffect(() => {
         const checkPartner = async () => {
             try {
+                if (new URLSearchParams(window.location.search).get('new') === '1') {
+                    // Keep everything about the user; start the companion part fresh.
+                    const st = useOnboardingStore.getState();
+                    const d: any = st.data;
+                    const keep: Record<string, any> = {};
+                    for (const k of Object.keys(d)) if (k.startsWith('user')) keep[k] = d[k];
+                    st.clearData();
+                    st.updateData(keep);
+                    setNewCompanion(true);
+                    setChecking(false);
+                    return;
+                }
                 const history = await getRelationshipHistory();
                 if (history?.partner) {
                     router.replace('/app');
@@ -787,9 +801,15 @@ export default function OnboardingPage() {
                                                 userBio: data.userBio,
                                                 userGender: data.userGender,
                                                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                                createOnly: newCompanion,
                                             });
-                                            if (res.success) { 
-                                                window.location.href = '/app/chat'; 
+                                            if (res.success) {
+                                                if (newCompanion) {
+                                                    const { reloadIntoChat } = await import('@/lib/companion-switch-client');
+                                                    reloadIntoChat();
+                                                } else {
+                                                    window.location.href = '/app/chat';
+                                                }
                                             }
                                             else { 
                                                 alert('Setup failed: ' + res.error); 

@@ -1,7 +1,7 @@
 "use server";
 
 import { sql, updateTable } from '@/lib/db';
-import { resolveCompanionIdForWrite } from '@/lib/active-companion';
+import { resolveCompanionIdForWrite, companionScope } from '@/lib/active-companion';
 import { PLAN_PRICING, isGrandfatheredUser } from '@/lib/constants';
 import { getAuthUser } from '@/lib/session';
 import { promptIsExplicitImage } from '@/lib/explicit-intent';
@@ -2787,7 +2787,7 @@ export async function adminUpdateCompanionState(userId: string, updates: { phase
     try {
         if (updates.phase_id !== undefined) {
             await sql`UPDATE partners SET phase_id = ${updates.phase_id} WHERE user_id = ${userId}`;
-            await sql`UPDATE relationship_state SET phase_id = ${updates.phase_id} WHERE user_id = ${userId}`;
+            await sql`UPDATE relationship_state SET phase_id = ${updates.phase_id} WHERE user_id = ${userId} AND ${companionScope(userId)}`;
         }
         if (updates.intimacy_score !== undefined) {
             await sql`UPDATE partners SET intimacy_score = ${updates.intimacy_score} WHERE user_id = ${userId}`;
@@ -2810,13 +2810,8 @@ export async function adminUpdateUserPhase(userId: string, phaseId: number) {
     if (!isAdminEmail(user.email)) return { success: false, error: "Unauthorized" };
 
     try {
-        const statePartnerId = await resolveCompanionIdForWrite(userId);
-        await sql`
-            INSERT INTO relationship_state (user_id, phase_id, partner_id)
-            VALUES (${userId}, ${phaseId}, ${statePartnerId})
-            ON CONFLICT (user_id) DO UPDATE SET phase_id = ${phaseId},
-                partner_id = COALESCE(relationship_state.partner_id, EXCLUDED.partner_id)
-        `;
+        const { upsertRelationshipState } = await import('@/lib/active-companion');
+        await upsertRelationshipState(userId, { phase_id: phaseId });
         await sql`
             UPDATE users 
             SET metadata = CASE 

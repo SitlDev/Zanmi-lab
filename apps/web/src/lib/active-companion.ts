@@ -124,3 +124,19 @@ export function activePartnerIdForColumn(userIdColumn: string, db: SqlLike = def
                  ap.ctid
         LIMIT 1)`);
 }
+
+
+/**
+ * Multi-companion: upsert the relationship_state row of one companion.
+ * Conflict target is (user_id, partner_id) (migration 20261129_b_multi_companion_state). On a database
+ * where that index doesn't exist yet (42P10), falls back to the old one-row-per-user key.
+ */
+export async function upsertRelationshipState(userId: string, row: Record<string, any>): Promise<void> {
+    const { upsertTable } = await import('@/lib/db');
+    try {
+        await upsertTable('relationship_state', ['user_id', 'partner_id'], await withCompanionId(userId, { ...row, user_id: userId }));
+    } catch (err: any) {
+        if (err?.code !== '42P10') throw err;
+        await upsertTable('relationship_state', ['user_id'], await withCompanionId(userId, { ...row, user_id: userId }));
+    }
+}

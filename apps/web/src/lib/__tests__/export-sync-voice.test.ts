@@ -100,11 +100,12 @@ test('card parsing maps fields, keeps companions 25+, reads V2 character_book lo
     assert.throws(() => parseCharacterCard({ foo: 1 }), /Invalid SillyTavern/);
 });
 
-test('companion limit is 1 on every plan and the message promises nothing was changed', () => {
+test('companion limit: 1 on Signal, 10 on Zanmi+, and the message promises nothing was changed', () => {
     assert.equal(companionLimitForPlan('signal'), 1);
-    assert.equal(companionLimitForPlan('soulmate'), 1);
+    assert.equal(companionLimitForPlan('soulmate'), 10);
     assert.equal(companionLimitForPlan(undefined), 1);
     assert.match(companionLimitMessage('KJ', 1), /KJ already fills it.*Nothing about KJ was changed/);
+    assert.match(companionLimitMessage('KJ', 10), /Archive one.*Nothing about KJ was changed/);
 });
 
 test('the importer UI no longer writes to the current companion', () => {

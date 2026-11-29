@@ -53,15 +53,22 @@ Run `supabase/migrations/20261129_a_companion_guidance.sql` on the lab database 
 | 6 | Live chat actions | **Built** for calls (`[CALL]` → ringing banner, voice users, 6h cooldown). Unprompted photos already existed via `[IMAGE: …]` | `lib/live-call-action.ts`, `components/chat/IncomingCallBanner.tsx` |
 | 7 | Couple selfies | Already in Zanmi (`COUPLE:` photos with face swap) | `actions/chat.ts` |
 | 8 | Message branching | **Built** — "New reply" + ‹ 1/3 › on the latest text reply | `lib/reply-branches.ts`, `components/chat/ReplyBranchControls.tsx` |
-| 9 | Multiple companions | Partly in Zanmi already: DB is companion-scoped (`20261120_multi_companion_schema`), but nothing sets `users.active_partner_id`, the plan limit is 1, and the client stores hold one companion | — |
+| 9 | Multiple companions | **Built** — `/app/companions` (sidebar → Companions): switch, add new (`/onboarding?new=1`), archive/restore. Signal 1, Zanmi+ 10 (archived don't count). New companion becomes active; character-card import now adds a companion too | `actions/companions.ts`, `app/app/companions`, `lib/companion-switch-client.ts`, migration `20261129_b_multi_companion_state.sql` |
 | 10 | Send images to companion | Already in Zanmi (photo attach in chat input, vision analysis) | `ChatInput.tsx`, `analyzeUserImage` |
 | 11 | Custom voices | Already in Zanmi (VoicePicker: 3 designed voices; custom ElevenLabs voice ID) | `components/settings/VoicePicker.tsx` |
 | 12 | Internet access | **Built** for every model — reads shared links (private IPs blocked) and answers explicit "look it up" requests via grounded search. The Gemini route already had Google Search | `lib/web-context.ts` |
 
 Unit tests: `npx tsx --test src/lib/__tests__/{companion-guidance,live-call-action,reply-branches,web-context}.test.ts` (from `apps/web`).
 
-### Next: multiple companions → group chat → shared memory
-1. Companion switcher: server action that sets `users.active_partner_id`, then reloads the relationship/onboarding/lore/chat stores; raise `COMPANION_LIMITS` for Zanmi+.
-2. "New companion" flow reusing onboarding without wiping the current one.
-3. Group chat: a `group_threads` table (members = partner ids), one reply per member per turn with each member's own prompt, messages stored with `partner_id` per speaker.
+| 13 | Video calls (Live Avatar) | Planned — voice connects instantly, a pre-made looping idle clip of the companion (fal, from the latest photo) plays at once, the model warms up when the call button is tapped, and live lip-sync fades in when ready | — |
+
+### Multiple companions: database steps (in order)
+1. `scripts/multi-companion/backfill.sql` (or the on-deploy `mc-backfill`) — fills `partner_id` and `users.active_partner_id`. Rows left with NULL `partner_id` show under every companion, so the backfill must be complete.
+2. `supabase/migrations/20261129_b_multi_companion_state.sql` — one `relationship_state` row per companion (unique `(user_id, partner_id)`, Postgres 15+). Until it runs, the app falls back to the old one-row key, which means companions share phase/health.
+3. `supabase/migrations/20261129_a_companion_guidance.sql`.
+
+How switching works: the server sets `users.active_partner_id`; the browser clears the 3 companion caches and reloads, and the normal sync hydrates the new companion.
+
+### Next: group chat → shared memory
+1. Group chat: a `group_threads` table (members = partner ids), one reply per member per turn with each member's own prompt, messages stored with `partner_id` per speaker.
 4. Shared memory: after each group session, summarize per member into that companion's `discovery`/`memoirs`.
