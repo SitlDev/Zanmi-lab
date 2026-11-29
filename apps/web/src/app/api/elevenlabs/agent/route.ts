@@ -121,7 +121,7 @@ export async function GET(req: Request) {
             sql`SELECT * FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`,
             sql`SELECT name, bio, gender FROM users WHERE id = ${user.id} LIMIT 1`,
             sql`SELECT phase_id, health_score, mood_log FROM relationship_state WHERE user_id = ${user.id} AND ${companionScope(user.id)} LIMIT 1`,
-            sql`SELECT question as topic, answer as detail FROM discovery WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY created_at DESC LIMIT 15`,
+            sql`SELECT question as topic, answer as detail FROM discovery WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY (metadata->>'pinned')::boolean IS TRUE DESC, created_at DESC LIMIT 15`,
             sql`SELECT role, content, created_at FROM messages WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY created_at DESC LIMIT 20`,
         ]);
 

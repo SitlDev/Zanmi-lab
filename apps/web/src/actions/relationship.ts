@@ -105,7 +105,7 @@ export async function saveChatMessage(message: {
                         const partnerRes = await sql`SELECT name FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
                         const userRes = await sql`SELECT name FROM users WHERE id = ${user.id} LIMIT 1`;
                         const stateRes = await sql`SELECT phase_id FROM relationship_state WHERE user_id = ${user.id} AND ${companionScope(user.id)} LIMIT 1`;
-                        const memoriesRes = await sql`SELECT question as topic, answer as detail FROM discovery WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY created_at DESC LIMIT 5`;
+                        const memoriesRes = await sql`SELECT question as topic, answer as detail FROM discovery WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY (metadata->>'pinned')::boolean IS TRUE DESC, created_at DESC LIMIT 5`;
                         const milestonesRes = await sql`SELECT title, description FROM partner_milestones WHERE user_id = ${user.id} AND ${companionScope(user.id)} ORDER BY created_at DESC LIMIT 3`;
 
                         const partnerName = partnerRes[0]?.name || 'Partner';

@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { MessageSquare, History, User, Heart, Settings, Phone, Home, LogOut, BookOpen, HelpCircle } from 'lucide-react';
+import { MessageSquare, History, User, Heart, Settings, Phone, Home, LogOut, BookOpen, HelpCircle, BookHeart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useOnboardingStore } from '@/hooks/useOnboardingStore';
 import { useRelationshipStore } from '@/hooks/useRelationshipStore';
@@ -24,6 +24,7 @@ function SidebarInner() {
     const navItems = [
         { label: 'Chat', icon: MessageSquare, href: '/app/chat' },
         { label: 'History Log', icon: History, href: '/app/chat?overlay=history' },
+        { label: 'Memory Journal', icon: BookHeart, href: '/app/memories' },
     ];
 
     const { setVoiceOverlayOpen, unlockVoice } = useChatStore();
