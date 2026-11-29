@@ -68,6 +68,9 @@ interface ChatState {
     receiveMessage: (content: string, metadata?: Message['metadata']) => void;
     updateMessageMetadata: (id: string, metadata: Partial<Message['metadata']>) => void;
     isVoiceOverlayOpen: boolean;
+    /** Zanmi Lab live action: companion is ringing the user. */
+    incomingCall: boolean;
+    setIncomingCall: (v: boolean) => void;
     isVoiceUnlocked: boolean;
     setVoiceOverlayOpen: (open: boolean) => void;
     unlockVoice: () => void;
@@ -121,6 +124,8 @@ export const useChatStore = create<ChatState>()(
         (set, get) => ({
             messages: getInitialMessages(),
     isVoiceOverlayOpen: false,
+    incomingCall: false,
+    setIncomingCall: (incomingCall) => set({ incomingCall }),
     isVoiceUnlocked: false,
     isUpgradeModalOpen: false,
     isExplicitGate: false,
@@ -545,6 +550,7 @@ export const useChatStore = create<ChatState>()(
                 const { generateChatResponse } = await import('@/actions/chat');
                 const aiResponse = (await generateChatResponse(apiMessages, ctx, 'openrouter')) as any;
 
+                if (aiResponse?.incomingCall && !get().isVoiceOverlayOpen) set({ incomingCall: true });
                 const responseText = aiResponse?.content || aiResponse?.text;
                 let reply = (aiResponse?.success && responseText) ? responseText : getSimulatedReply(ctx, content);
                 let totalCostCents = aiResponse?.cost_cents || 0;

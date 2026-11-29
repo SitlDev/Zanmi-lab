@@ -127,6 +127,8 @@ export interface AIResponse {
     cost_cents?: number;
     /** Short neutral system line to show under the reply (e.g. explicit photos off for this conversation). */
     systemNotice?: string;
+    /** Zanmi Lab live action: the companion is ringing the user (voice access + cooldown already checked). */
+    incomingCall?: boolean;
 }
 
 export interface ImageResponse {
@@ -775,11 +777,33 @@ export async function generateChatResponse(
 ): Promise<AIResponse> {
     // Zanmi+/admin: a short neutral notice when explicit photos are off for this conversation (lib/explicit-off-notice).
     const noticeSink: { systemNotice?: string } = {};
-    const res = await generateChatResponseInner(messages, context, provider, noticeSink);
+    let res = await generateChatResponseInner(messages, context, provider, noticeSink);
     if (noticeSink.systemNotice && res && typeof res === 'object') {
-        return { ...res, systemNotice: noticeSink.systemNotice };
+        res = { ...res, systemNotice: noticeSink.systemNotice };
     }
-    return res;
+    return applyLiveCallAction(res);
+}
+
+/** Zanmi Lab: turns a model-emitted [CALL] into `incomingCall`, only for voice users past the cooldown. */
+async function applyLiveCallAction(res: AIResponse): Promise<AIResponse> {
+    if (!res || typeof res !== 'object' || typeof res.content !== 'string') return res;
+    const { extractCallTag, callCooldownPassed } = await import('@/lib/live-call-action');
+    const { text, requested } = extractCallTag(res.content);
+    if (!requested) return res;
+    const out: AIResponse = { ...res, content: text };
+    try {
+        const user = await getAuthUser();
+        if (!user?.id) return out;
+        const { userHasVoiceAccess } = await import('@/lib/voice-access-server');
+        if (!(await userHasVoiceAccess(user.id))) return out;
+        const rows = await sql`SELECT id, last_call_offer_at FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
+        if (!rows.length || !callCooldownPassed(rows[0].last_call_offer_at)) return out;
+        await sql`UPDATE partners SET last_call_offer_at = NOW() WHERE id = ${rows[0].id} AND user_id = ${user.id}`;
+        return { ...out, incomingCall: true };
+    } catch (e: any) {
+        console.warn('[live-call] skipped:', e?.code ?? e?.message);
+        return out;
+    }
 }
 
 async function generateChatResponseInner(
@@ -1339,6 +1363,12 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
                 const { loadCompanionGuidanceForUser } = await import('@/actions/companion-guidance');
                 const { buildGuidancePromptBlock } = await import('@/lib/companion-guidance');
                 guidanceBlock = buildGuidancePromptBlock(await loadCompanionGuidanceForUser(userForRouting.id), fullContext.name);
+                const { userHasVoiceAccess } = await import('@/lib/voice-access-server');
+                const { callActionDirective, callCooldownPassed } = await import('@/lib/live-call-action');
+                if (await userHasVoiceAccess(userForRouting.id)) {
+                    const callRows = await sql`SELECT last_call_offer_at FROM partners WHERE user_id = ${userForRouting.id} AND id = ${activePartnerIdSql(userForRouting.id)} LIMIT 1`;
+                    if (callCooldownPassed(callRows?.[0]?.last_call_offer_at)) guidanceBlock += callActionDirective(fullContext.name);
+                }
             } catch (e) {
                 console.warn('[Chat AI] companion guidance unavailable:', (e as any)?.message);
             }

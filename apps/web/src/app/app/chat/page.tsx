@@ -18,6 +18,7 @@ import { useActivePortrait } from '@/hooks/useActivePortrait';
 import { cn } from '@/lib/utils';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { VoiceOverlay } from '@/components/chat/VoiceOverlay';
+import { IncomingCallBanner } from '@/components/chat/IncomingCallBanner';
 import { UpgradeModal } from '@/components/abundance/UpgradeModal';
 import { IntimacyMilestoneModal } from '@/components/chat/IntimacyMilestoneModal';
 import { UserGuideModal } from '@/components/chat/UserGuideModal';
@@ -550,6 +551,13 @@ function ChatPageContent() {
         unlock(); // Prime autoplay gate on user gesture
         setVoiceOverlayOpen(true);
     }, [unlock, setVoiceOverlayOpen, session?.user?.email, openUpgrade]);
+    // Zanmi Lab live action: companion-initiated call.
+    const incomingCall = useChatStore((st) => st.incomingCall);
+    const declineIncomingCall = useCallback(() => useChatStore.getState().setIncomingCall(false), []);
+    const answerIncomingCall = useCallback(() => {
+        useChatStore.getState().setIncomingCall(false);
+        handleVoiceOpen();
+    }, [handleVoiceOpen]);
 
     const handleLiveVisionOpen = useCallback(() => {
         const { featureGates, planId, is_admin } = useUserStore.getState();
@@ -1221,6 +1229,13 @@ function ChatPageContent() {
                 </div>
             )}
 
+
+            <IncomingCallBanner
+                open={incomingCall && !isVoiceOverlayOpen}
+                companionName={partnerName || data.partnerName || 'Your companion'}
+                onAnswer={answerIncomingCall}
+                onDecline={declineIncomingCall}
+            />
 
             <VoiceOverlay
                 isOpen={isVoiceOverlayOpen}
