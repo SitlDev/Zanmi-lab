@@ -5,7 +5,8 @@
         "version": "1.0.0",
         "orientation": "portrait",
         "icon": "./assets/icon.png",
-        "userInterfaceStyle": "automatic",
+        "userInterfaceStyle": "dark",
+        "backgroundColor": "#0f0a0a",
         "splash": {
             "image": "./assets/splash.png",
             "resizeMode": "contain",
@@ -15,15 +16,28 @@
             "**/*"
         ],
         "ios": {
-            "supportsTablet": true,
-            "bundleIdentifier": "com.amn.zanmi"
+            "supportsTablet": false,
+            "bundleIdentifier": "com.amn.zanmi",
+            "buildNumber": "1",
+            "infoPlist": {
+                "NSMicrophoneUsageDescription": "Zanmi uses the microphone for voice calls with your companion.",
+                "NSCameraUsageDescription": "Zanmi uses the camera when you choose to share a photo with your companion.",
+                "NSPhotoLibraryUsageDescription": "Zanmi opens your photo library when you choose to share a photo with your companion.",
+                "ITSAppUsesNonExemptEncryption": false
+            }
         },
         "android": {
             "adaptiveIcon": {
                 "foregroundImage": "./assets/adaptive-icon.png",
                 "backgroundColor": "#0f0a0a"
             },
-            "package": "com.amn.zanmi"
+            "package": "com.amn.zanmi",
+            "versionCode": 1,
+            "permissions": [
+                "android.permission.RECORD_AUDIO",
+                "android.permission.MODIFY_AUDIO_SETTINGS",
+                "android.permission.CAMERA"
+            ]
         },
         "web": {
             "favicon": "./assets/favicon.png"
@@ -31,6 +45,9 @@
         "plugins": [
             "expo-router"
         ],
-        "scheme": "zanmi"
+        "scheme": "zanmi",
+        "extra": {
+            "zanmiUrl": "https://zanmi.app"
+        }
     }
 }

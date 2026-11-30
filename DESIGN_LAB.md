@@ -91,7 +91,7 @@ One account, two experiences. The website keeps everything; the App Store / Play
 Known limit: voice calls stream straight from ElevenLabs, so they rely on the prompt rules (no output filter).
 
 **Next steps for the iOS app**
-1. App shell: Expo/React Native WebView that sets the user agent + header above (the current `apps/mobile` is a stub with JSX errors).
+1. ~~App shell~~ **Built** — `apps/mobile` (Expo 51 + WebView): marks itself as the store app, voice/camera/photo permissions, web checkout kept out, external links open outside, offline screen. See `apps/mobile/README.md`. Icons are placeholders.
 2. Hide web-only UI in the app: haptics, explicit toggles, Zanmi+ "uncensored" copy, web checkout links.
 3. In-app purchase for Zanmi+ (RevenueCat or StoreKit) synced to `plan_id`; check Apple's current rules on linking to web checkout.
 4. Report/block on messages, 18+ age rating, App Store listing and screenshots written around friendship and support.
