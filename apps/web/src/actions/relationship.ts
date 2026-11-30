@@ -555,6 +555,12 @@ export async function getRelationshipHistory() {
                 ...m,
                 metadata: normalizeMessageMetadata(m.metadata)
             }));
+        // Store app (lib/store-safe): hide explicit photos/text from web chats. The database is untouched.
+        const { isStoreSafeRequest } = await import('@/lib/app-surface');
+        if (await isStoreSafeRequest()) {
+            const { maskMessageForStore } = await import('@/lib/store-safe');
+            for (let i = 0; i < filteredMessages.length; i++) filteredMessages[i] = maskMessageForStore(filteredMessages[i]);
+        }
      
         const partnerObj = partnerRes[0] || null;
         if (partnerObj) {

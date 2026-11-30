@@ -185,6 +185,14 @@ export async function GET(req: Request) {
         // Generate the detailed core system prompt with personality & long-term memory
         let systemPrompt = generateSystemPrompt(fullContext);
         {
+            // Store app: calls follow the store-safe rules too (lib/store-safe).
+            const { isStoreSafeRequest } = await import('@/lib/app-surface');
+            if (await isStoreSafeRequest()) {
+                const { storeSafePromptBlock } = await import('@/lib/store-safe');
+                systemPrompt = storeSafePromptBlock(fullContext.name) + systemPrompt + storeSafePromptBlock(fullContext.name);
+            }
+        }
+        {
             // Zanmi Lab: calls follow the same Directives + Example Messages as text chat.
             const { buildGuidancePromptBlock } = await import('@/lib/companion-guidance');
             systemPrompt += buildGuidancePromptBlock(

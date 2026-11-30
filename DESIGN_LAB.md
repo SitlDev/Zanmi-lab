@@ -72,3 +72,26 @@ How switching works: the server sets `users.active_partner_id`; the browser clea
 ### Next: group chat → shared memory
 1. Group chat: a `group_threads` table (members = partner ids), one reply per member per turn with each member's own prompt, messages stored with `partner_id` per speaker.
 4. Shared memory: after each group session, summarize per member into that companion's `discovery`/`memoirs`.
+
+## App Store build: store-safe mode (step 1 of the iOS app)
+
+One account, two experiences. The website keeps everything; the App Store / Play Store app is a companion, friend and confidant (Kindroid's model). The server decides per request — no separate codebase.
+
+**How a request is recognized as the app** (`lib/app-surface.ts`): the app's WebView user agent ends with `ZanmiApp/<version> (ios|android)`, and it also sends header `x-zanmi-surface: ios|android` (cookie `zanmi_surface` as a fallback). Faking it can only make a session *more* restricted.
+
+**What store-safe mode does** (`lib/store-safe.ts`, wired in `actions/chat.ts`, `actions/relationship.ts`, `app/api/elevenlabs/agent/route.ts`):
+- Top-priority prompt rules on text chat and voice calls: friend/confidant, PG-13 affection at most, no sexual content, warm redirects (no lecturing, no mention of plans, the website or "uncensored"), clothed photos only, no toy commands, crisis line (988) when someone is at risk.
+- Phase capped at 2, no uncensored model routing, no haptics, no admin bypass — for every plan.
+- Every reply passes a last filter: explicit photo flags removed, explicit photo tags dropped, toy commands removed, explicit upsells and web checkout links removed, and sexual prose replaced with a warm redirect.
+- Photos: forced through the clothed path for every plan; no Zanmi+ upgrade wall in the app.
+- Video moments: won't animate a photo that was explicit (e.g. sent on the web).
+- Chat history in the app hides explicit photos and texts from web chats (the database is unchanged).
+- User uploads: photos showing nudity are blocked — not described, not saved to profile, hidden from the thread.
+
+Known limit: voice calls stream straight from ElevenLabs, so they rely on the prompt rules (no output filter).
+
+**Next steps for the iOS app**
+1. App shell: Expo/React Native WebView that sets the user agent + header above (the current `apps/mobile` is a stub with JSX errors).
+2. Hide web-only UI in the app: haptics, explicit toggles, Zanmi+ "uncensored" copy, web checkout links.
+3. In-app purchase for Zanmi+ (RevenueCat or StoreKit) synced to `plan_id`; check Apple's current rules on linking to web checkout.
+4. Report/block on messages, 18+ age rating, App Store listing and screenshots written around friendship and support.

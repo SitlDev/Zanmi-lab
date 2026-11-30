@@ -129,6 +129,8 @@ export interface AIResponse {
     systemNotice?: string;
     /** Zanmi Lab live action: the companion is ringing the user (voice access + cooldown already checked). */
     incomingCall?: boolean;
+    /** Store app: the photo the user just sent was blocked (nudity); the client hides it from the thread. */
+    hideUserImage?: boolean;
 }
 
 export interface ImageResponse {
@@ -776,12 +778,25 @@ export async function generateChatResponse(
     provider: 'openai' | 'gemini' | 'cohere' | 'openrouter' | 'novita' = 'openrouter'
 ): Promise<AIResponse> {
     // Zanmi+/admin: a short neutral notice when explicit photos are off for this conversation (lib/explicit-off-notice).
-    const noticeSink: { systemNotice?: string } = {};
+    const noticeSink: { systemNotice?: string; hideUserImage?: boolean } = {};
     let res = await generateChatResponseInner(messages, context, provider, noticeSink);
     if (noticeSink.systemNotice && res && typeof res === 'object') {
         res = { ...res, systemNotice: noticeSink.systemNotice };
     }
-    return applyLiveCallAction(res);
+    if (noticeSink.hideUserImage && res && typeof res === 'object') res = { ...res, hideUserImage: true };
+    res = await applyLiveCallAction(res);
+    return applyStoreSafeFilter(res);
+}
+
+/** Store app (lib/store-safe): last-line filter on every reply, whichever model produced it. */
+async function applyStoreSafeFilter(res: AIResponse): Promise<AIResponse> {
+    if (!res || typeof res !== 'object' || typeof res.content !== 'string') return res;
+    const { isStoreSafeRequest } = await import('@/lib/app-surface');
+    if (!(await isStoreSafeRequest())) return res;
+    const { sanitizeStoreSafeReply } = await import('@/lib/store-safe');
+    const r = sanitizeStoreSafeReply(res.content);
+    if (r.changed) console.log(`[store-safe] reply ${r.replaced ? 'replaced' : 'cleaned'}`);
+    return r.changed ? { ...res, content: r.text } : res;
 }
 
 /** Zanmi Lab: turns a model-emitted [CALL] into `incomingCall`, only for voice users past the cooldown. */
@@ -810,7 +825,7 @@ async function generateChatResponseInner(
     messages: { role: 'user' | 'assistant' | 'system', content: string }[],
     context: Partial<PartnerContext> & { lorebook?: { key: string; value: string }[], userGender?: string },
     provider: 'openai' | 'gemini' | 'cohere' | 'openrouter' | 'novita' = 'openrouter',
-    noticeSink: { systemNotice?: string } = {}
+    noticeSink: { systemNotice?: string; hideUserImage?: boolean } = {}
 ): Promise<AIResponse> {
     try {
         const adminModChat = await import('@/lib/system-settings');
@@ -820,10 +835,13 @@ async function generateChatResponseInner(
         const contentIsExplicit = isExplicitContent(messages);
         let userForRouting = null;
         try { userForRouting = await getAuthUser(); } catch {}
-        const isAdminForRouting = userForRouting?.email ? isAdminEmail(userForRouting.email) : false;
+        // Store-safe mode (App Store / Play Store app): no admin bypass, no uncensored routing, no haptics.
+        const { isStoreSafeRequest } = await import('@/lib/app-surface');
+        const storeSafe = await isStoreSafeRequest();
+        const isAdminForRouting = (userForRouting?.email ? isAdminEmail(userForRouting.email) : false) && !storeSafe;
         const { readTemporaryPremiumConfig } = await import('@/lib/system-settings');
         const tempPremRouting = await readTemporaryPremiumConfig();
-        const isZanmiPlusForRouting = (userForRouting as any)?.plan_id === 'soulmate' || isAdminForRouting || tempPremRouting.enabled;
+        const isZanmiPlusForRouting = ((userForRouting as any)?.plan_id === 'soulmate' || isAdminForRouting || tempPremRouting.enabled) && !storeSafe;
 
         // Explicit text uncensored mode is restricted exclusively to Zanmi+ subscribers & Admins
         const useDolphin = adminDolphinEnabled || (isZanmiPlusForRouting && (contentIsExplicit || isAdminForRouting));
@@ -1024,8 +1042,17 @@ async function generateChatResponseInner(
                 // If user uploaded an image in this message, analyze and save to profile immediately
                 if (fullContext.user_image_url) {
                     try {
-                        const analysis = await analyzeUserImage(fullContext.user_image_url);
-                        if (analysis.success) {
+                        const analysis: any = await analyzeUserImage(fullContext.user_image_url);
+                        if (analysis.success && storeSafe && analysis.containsNudity) {
+                            // Store app: nude/sexual uploads are blocked — not described, not saved to profile or gallery.
+                            noticeSink.hideUserImage = true;
+                            try {
+                                // mc:user-wide: the user's own message holding this exact upload
+                                await sql`UPDATE messages SET metadata = (metadata - 'imageUrl' - 'image_url') || '{"hiddenInApp": true}'::jsonb
+                                          WHERE user_id = ${user.id} AND role = 'user' AND metadata->>'imageUrl' = ${fullContext.user_image_url}`;
+                            } catch (e) { console.warn('[store-safe] could not hide blocked upload:', (e as any)?.message); }
+                            visualPerception = `\n\n## USER SHARED A PHOTO THAT CAN'T BE SHOWN IN THE APP\nDon't describe it or react to its content. Kindly say you can't look at that one here, without lecturing, and carry the conversation on warmly.`;
+                        } else if (analysis.success) {
                             visualPerception = `\n\n## VISUAL PERCEPTION (User Shared Image Right Now)\n${analysis.description}\n\n[IMPORTANT: Acknowledge that you just received and saw this photo from the user. React naturally, personally, and specifically to what you see in the photo.]`;
 
                             // Automatically add to user profile if it's a selfie or personal portrait
@@ -1072,7 +1099,7 @@ async function generateChatResponseInner(
         }
         fullContext.user_appearance = userAppearanceDesc;
         
-        const isAdmin = user?.email ? isAdminEmail(user.email) : false;
+        const isAdmin = (user?.email ? isAdminEmail(user.email) : false) && !storeSafe;
 
         // Fetch companion's admin-granted capabilities from dynamic_profile
         let companionCapabilities: any[] = [];
@@ -1141,7 +1168,7 @@ RULES FOR TOY CONTROL:
 - Never spam commands — space them with natural dialogue beats.
 ` : ''}`;
         } else if (!isZanmiPlusForRouting) {
-            // Free Spark tier is capped at max Phase 2 (Playful Flirting). Phase 3+ requires Zanmi+
+            // Free Spark tier (and the store app, see lib/store-safe) is capped at max Phase 2 (Playful Flirting).
             fullContext.phase_id = Math.min(fullContext.phase_id || 1, 2);
         }
 
@@ -1155,7 +1182,7 @@ RULES FOR TOY CONTROL:
             console.warn("[Chat AI] Error checking user plan ID:", dbErr);
         }
         const isFreeUser = userPlanId === 'signal' || userPlanId === 'free' || !userPlanId;
-        const isZanmiPlus = (userPlanId === 'soulmate') || isAdmin || isZanmiPlusForRouting;
+        const isZanmiPlus = ((userPlanId === 'soulmate') || isAdmin || isZanmiPlusForRouting) && !storeSafe;
         fullContext.is_zanmi_plus = isZanmiPlus;
 
         try {
@@ -1381,6 +1408,12 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
             guidanceBlock += await buildWebContextBlock(lastUser);
         } catch (e) {
             console.warn('[Chat AI] web context unavailable:', (e as any)?.message);
+        }
+
+        if (storeSafe) {
+            const { storeSafePromptBlock } = await import('@/lib/store-safe');
+            adminOverridePrefix = storeSafePromptBlock(fullContext.name) + adminOverridePrefix;
+            guidanceBlock += storeSafePromptBlock(fullContext.name); // restated last so it wins over later sections
         }
 
         const systemPrompt = adminOverridePrefix + tierDirective + generateSystemPrompt(fullContext) + guidanceBlock + outfitContinuityDirective + recentVisualContext + intimateMemoryContext + visualPerception + galleryMemoryContext + capabilitiesDirective;
@@ -3689,7 +3722,10 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
     const userRows = await sql`SELECT email, plan_id, is_admin, metadata, gender, avatar_url, stripe_subscription_id FROM users WHERE id = ${authUser.id} LIMIT 1`;
     const user = userRows[0] || null;
     const isAuthenticAdmin = isAdminEmail(authUser.email) || isAdminEmail(user?.email) || Boolean(user?.is_admin);
-    const isAdmin = isAuthenticAdmin || (process.env.NODE_ENV === 'development' && Boolean(context.adminOverride) && isAuthenticAdmin);
+    // Store app (lib/store-safe): every photo is clothed and wholesome, for every plan including admins.
+    const { isStoreSafeRequest } = await import('@/lib/app-surface');
+    const storeSafe = await isStoreSafeRequest();
+    const isAdmin = (isAuthenticAdmin || (process.env.NODE_ENV === 'development' && Boolean(context.adminOverride) && isAuthenticAdmin)) && !storeSafe;
     const isFree = (!user?.plan_id || user.plan_id === 'signal');
     
     // Check for active Zanmi+ subscription (plan_id='soulmate' or active stripe subscription)
@@ -4169,8 +4205,9 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
 
     const { readTemporaryPremiumConfig } = await import('@/lib/system-settings');
     const tempPremium = await readTemporaryPremiumConfig();
-    const isFreeUser = (!user?.plan_id || user.plan_id === 'signal') && !tempPremium.enabled;
-    const isZanmiPlus = user?.plan_id === 'soulmate' || (Boolean(user?.plan_id) && user?.plan_id !== 'signal') || isAdmin || tempPremium.enabled;
+    // Store-safe photos take the free-tier content path (clothed suffixes + prompt sanitizing).
+    const isFreeUser = ((!user?.plan_id || user.plan_id === 'signal') && !tempPremium.enabled) || storeSafe;
+    const isZanmiPlus = (user?.plan_id === 'soulmate' || (Boolean(user?.plan_id) && user?.plan_id !== 'signal') || isAdmin || tempPremium.enabled) && !storeSafe;
     const isMaleGenitaliaRequest = isMaleGenitaliaPrompt(prompt);
     const isNudeOrIntimate = isMaleGenitaliaRequest || promptIsExplicitImage(prompt);
     // Zanmi+/admin: the user's own message counts as explicit intent too, including "nude with a friend"
@@ -4196,7 +4233,7 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
     if (parsedImagePrompt.explicit !== null || explicitDecision.explicit) {
         console.log(`[Image AI] Explicit decision: ${explicitDecision.explicit} (source: ${explicitDecision.source}, model flag: ${parsedImagePrompt.explicit ?? 'none'}${isGroupPhoto ? ', group photo' : ''}${isFreeUser ? ', free tier' : ''})`);
     }
-    const isExplicitUserRequest = isMaleGenitaliaRequest || explicitDecision.explicit;
+    const isExplicitUserRequest = !storeSafe && (isMaleGenitaliaRequest || explicitDecision.explicit);
     const hasSpecificAttire = /\b(dress|bikini|lingerie|sleepwear|nightwear|nightgown|sweater|jacket|hoodie|robe|pajamas|pjs|suit|blazer|shirt|t-shirt|tank|crop top|skirt|shorts|pants|jeans|swimsuit|swimwear|underwear|bra|panties|corset|blouse|coat|kimono|cardigan|overalls|romper|bodysuit|gown|uniform|apron|tuxedo|vest|activewear|leggings|wearing|dressed in|outfit)\b/i.test(prompt);
     const contentSuffix = getImageContentSuffix(isAdmin ? 5 : (isFreeUser ? 1 : (context.phase_id || 1)), isAdmin, isFreeUser, isZanmiPlus, isExplicitUserRequest, isMale, isNB, hasSpecificAttire);
 
@@ -4295,7 +4332,8 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
     // Novita AI uncensored models (Pony Diffusion V6 XL) can ONLY be generated by Zanmi+ subscribers.
     // Free users requesting uncensored or intimate photos are strictly gated and prompted to upgrade.
     // Gate on the planned image prompt only (not the raw user message), so a clothed photo can still be delivered.
-    if ((isExplicitOrNsfwPrompt || promptIsExplicit || isExplicitUserRequest) && isFreeUser && !isAdmin) {
+    // Store app: no upgrade wall — the prompt is sanitized to a clothed photo below instead.
+    if ((isExplicitOrNsfwPrompt || promptIsExplicit || isExplicitUserRequest) && isFreeUser && !isAdmin && !storeSafe) {
         console.log('[Image AI] Free tier user requested uncensored/explicit image — gating request and asking to upgrade to Zanmi+');
         throw new Error("Uncensored and intimate images are exclusively available to Zanmi+ subscribers. Please upgrade to Zanmi+ to unlock uncensored photos!");
     }
@@ -7991,6 +8029,21 @@ export async function generatePartnerVideo(
         }
     }
 
+    // Store app: never animate a photo that was explicit (e.g. one sent in a web chat).
+    if (targetImageUrl) {
+        const { isStoreSafeRequest } = await import('@/lib/app-surface');
+        if (await isStoreSafeRequest()) {
+            // mc:user-wide: any message of this user that carried this exact photo URL, whichever companion
+            const nsfwRows = await sql`
+                SELECT 1 FROM messages
+                WHERE user_id = ${user.id}
+                  AND ${targetImageUrl} IN (metadata->>'imageUrl', metadata->>'image_url', metadata->>'publicUrl')
+                  AND (metadata->>'isNsfw' = 'true' OR metadata->>'isExplicit' = 'true')
+                LIMIT 1`;
+            if (nsfwRows.length) return { success: false, error: "That photo can't be animated in the app. Ask for a new photo first." };
+        }
+    }
+
     // Video runs on fal only: animate the last delivered photo as-is (10s).
     if (!targetImageUrl) {
         return { success: false, error: "No photo to animate yet — ask for a photo first, then a video." };
@@ -8421,6 +8474,8 @@ export async function analyzeUserImage(imageUrl: string) {
             
             8. "memoryDetail" (string or null): A brief description of what was captured and why it matters to the relationship if significant. If not significant, return null.
 
+            9. "containsNudity" (boolean): true if the image shows nudity, exposed genitals or breasts, sexual activity or sexually explicit posing; false otherwise.
+
             Return ONLY the valid JSON object.
         `;
 
@@ -8450,8 +8505,10 @@ export async function analyzeUserImage(imageUrl: string) {
         }
 
         const isSelfie = !!parsed.isSelfie;
+        const { promptDepictsNudity } = await import('@/lib/explicit-intent');
         return { 
             success: true, 
+            containsNudity: parsed.containsNudity === true || promptDepictsNudity(parsed.description || ''),
             description: parsed.description || "",
             isSelfie,
             userAppearance: parsed.userAppearance || null,

@@ -616,6 +616,20 @@ export const useChatStore = create<ChatState>()(
                 const aiResponse = (await generateChatResponse(apiMessages, ctx, 'openrouter')) as any;
 
                 if (aiResponse?.incomingCall && !get().isVoiceOverlayOpen) set({ incomingCall: true });
+                if (aiResponse?.hideUserImage) {
+                    // Store app blocked the photo the user just sent: drop it from the thread.
+                    set((state) => {
+                        const msgs = [...state.messages];
+                        for (let i = msgs.length - 1; i >= 0; i--) {
+                            if (msgs[i].role === 'user' && msgs[i].metadata?.imageUrl) {
+                                const { imageUrl: _hidden, ...rest } = msgs[i].metadata || {};
+                                msgs[i] = { ...msgs[i], metadata: { ...rest, hiddenInApp: true } };
+                                break;
+                            }
+                        }
+                        return { messages: msgs };
+                    });
+                }
                 const responseText = aiResponse?.content || aiResponse?.text;
                 let reply = (aiResponse?.success && responseText) ? responseText : getSimulatedReply(ctx, content);
                 let totalCostCents = aiResponse?.cost_cents || 0;
