@@ -1,4 +1,6 @@
 "use client";
+import { useIsStoreApp } from '@/lib/store-app-client';
+import { StoreMembershipNotice } from '@/components/store-app/StoreMembershipNotice';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -47,7 +49,7 @@ const PLANS = [
     }
 ];
 
-export function UpgradeModal({ isOpen, onClose, isPhaseGate: isPhaseGateProp = false, isVoiceGate: isVoiceGateProp = false, isVisionGate: isVisionGateProp = false, isExplicitGate: isExplicitGateProp = false, reason }: UpgradeModalProps) {
+function UpgradeModalWeb({ isOpen, onClose, isPhaseGate: isPhaseGateProp = false, isVoiceGate: isVoiceGateProp = false, isVisionGate: isVisionGateProp = false, isExplicitGate: isExplicitGateProp = false, reason }: UpgradeModalProps) {
     const isPhotoLimitGate = reason === 'photo_limit';
     const isVisionGate = reason ? reason === 'vision' : isVisionGateProp;
     const isVoiceGate = reason ? reason === 'voice' : isVoiceGateProp;
@@ -329,4 +331,11 @@ export function UpgradeModal({ isOpen, onClose, isPhaseGate: isPhaseGateProp = f
             )}
         </AnimatePresence>
     );
+}
+
+/** In the store app, upgrades show a "coming soon" notice instead of web checkout (App Store rules). */
+export function UpgradeModal(props: UpgradeModalProps) {
+    const storeApp = useIsStoreApp();
+    if (storeApp) return <StoreMembershipNotice isOpen={props.isOpen} onClose={props.onClose} />;
+    return <UpgradeModalWeb {...props} />;
 }

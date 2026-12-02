@@ -429,3 +429,7 @@
         }
     }
 }
+/* Store app (App Store / Play Store build): hide web-only features. See components/store-app/StoreAppGuard.tsx */
+html[data-store-app] [data-web-only] {
+    display: none !important;
+}

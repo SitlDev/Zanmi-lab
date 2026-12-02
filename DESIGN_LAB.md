@@ -92,6 +92,6 @@ Known limit: voice calls stream straight from ElevenLabs, so they rely on the pr
 
 **Next steps for the iOS app**
 1. ~~App shell~~ **Built** — `apps/mobile` (Expo 51 + WebView): marks itself as the store app, voice/camera/photo permissions, web checkout kept out, external links open outside, offline screen. See `apps/mobile/README.md`. Icons are placeholders.
-2. Hide web-only UI in the app: haptics, explicit toggles, Zanmi+ "uncensored" copy, web checkout links.
+2. ~~Hide web-only UI~~ **Built** — `<html data-store-app>` is set before first paint in the app; anything tagged `data-web-only` is hidden by CSS. Hidden: Plan & billing and Hardware & Haptics in Settings, the haptics guide tab, smart-toy modal, welcome offer banner, upgrade buttons/links (the upgrade modal becomes a "Zanmi+ is coming to the app" notice), explicit level-up unlocks and "uncensored" wording. `/checkout`, `/pricing` and `/landing` send the app back to the chat. Helpers: `lib/store-app-client.ts` (`useIsStoreApp()`), `components/store-app/`.
 3. In-app purchase for Zanmi+ (RevenueCat or StoreKit) synced to `plan_id`; check Apple's current rules on linking to web checkout.
 4. Report/block on messages, 18+ age rating, App Store listing and screenshots written around friendship and support.

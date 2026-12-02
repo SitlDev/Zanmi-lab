@@ -1,4 +1,5 @@
 "use client";
+import { useIsStoreApp } from '@/lib/store-app-client';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -29,7 +30,7 @@ const SUPPORTED_HARDWARE = [
     { brand: "Kiiroo Keon", desc: "High-speed stroke feedback", supported: true, image: "/images/toys/keon.jpg", mockDevice: "Kiiroo Keon" },
 ];
 
-export function PhysicalBridgeModal({ isOpen, onClose }: PhysicalBridgeModalProps) {
+function PhysicalBridgeModalWeb({ isOpen, onClose }: PhysicalBridgeModalProps) {
     const [
         isConnected, batteryLevel, signalStrength, isScanning,
         scanForHardware, connectDevice, disconnectDevice
@@ -883,4 +884,11 @@ export function PhysicalBridgeModal({ isOpen, onClose }: PhysicalBridgeModalProp
         )}
     </AnimatePresence>
     );
+}
+
+/** Haptics / smart-toy sync is website-only; the store app never shows it. */
+export function PhysicalBridgeModal(props: PhysicalBridgeModalProps) {
+    const storeApp = useIsStoreApp();
+    if (storeApp) return null;
+    return <PhysicalBridgeModalWeb {...props} />;
 }

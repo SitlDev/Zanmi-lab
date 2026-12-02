@@ -135,6 +135,7 @@ export function CompanionCustomizationSuite() {
                         </p>
                     </div>
                     <button
+                        data-web-only
                         onClick={() => { window.location.href = '/checkout?pack=zanmi_plus&interval=annual'; }}
                         className="px-8 py-3.5 rounded-full bg-gradient-to-r from-accent-primary via-rose-500 to-accent-primary hover:brightness-110 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-accent-primary/30 cursor-pointer inline-flex items-center gap-2"
                     >

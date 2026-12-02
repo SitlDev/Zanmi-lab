@@ -21,6 +21,7 @@ import { UpgradeModal } from '@/components/abundance/UpgradeModal';
 import { PhysicalBridgeModal } from '@/components/abundance/PhysicalBridgeModal';
 import { BackstoryEditor } from '@/components/settings/BackstoryEditor';
 import { CompanionGuidanceEditor } from '@/components/settings/CompanionGuidanceEditor';
+import { useIsStoreApp } from '@/lib/store-app-client';
 import { CustomAvatarGenerator } from '@/components/settings/CustomAvatarGenerator';
 import { SelfieReferenceManager } from '@/components/settings/SelfieReferenceManager';
 import { SillyTavernImporter } from '@/components/settings/SillyTavernImporter';
@@ -235,6 +236,7 @@ function AccordionCategory({
 
 // ── Main Settings View ─────────────────────────────────────────────────────────
 export function SettingsView() {
+    const storeApp = useIsStoreApp();
     const { 
         theme, setTheme, 
         loveLanguage, setLoveLanguage, 
@@ -533,7 +535,7 @@ export function SettingsView() {
                         Settings & Customization
                     </h2>
                     <p className="text-xs text-text-muted mt-1">
-                        Configure voice, personality, themes, haptic sync, and vault controls.
+                        Configure voice, personality, themes{storeApp ? '' : ', haptic sync'} and vault controls.
                     </p>
                 </div>
                 <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
@@ -570,6 +572,8 @@ export function SettingsView() {
             </div>
 
             {/* ── Category 1: 💳 Plan & Subscription ──────────────────────────── */}
+            {/* Store app: plans and billing are web-only until in-app purchase ships */}
+            <div data-web-only>
             <AccordionCategory
                 id="plan"
                 title="Plan & Membership"
@@ -703,6 +707,7 @@ export function SettingsView() {
                     <PromoCodeRedeemer />
                 </div>
             </AccordionCategory>
+            </div>
 
             {/* ── Category 2: 🎙️ Voice, Audio & Soundscapes ─────────────────── */}
             <AccordionCategory
@@ -1131,6 +1136,8 @@ export function SettingsView() {
             </AccordionCategory>
 
             {/* ── Category 5: ⚡ Hardware & Haptics Sync ─────────────────────── */}
+            {/* Store app: haptics / smart-toy sync is web-only */}
+            <div data-web-only>
             <AccordionCategory
                 id="haptics"
                 title="Hardware & Haptics Sync"
@@ -1220,6 +1227,7 @@ export function SettingsView() {
                     </div>
                 </div>
             </AccordionCategory>
+            </div>
 
             {/* ── Category 6: 📥 Integrations & Character Cards ─────────────── */}
             <AccordionCategory

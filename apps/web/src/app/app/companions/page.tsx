@@ -53,7 +53,7 @@ export default function CompanionsPage() {
                         {data && <p className="text-sm text-text-secondary mt-1">{data.count} of {data.limit} on your plan. Each one keeps its own chats, memories and photos.</p>}
                     </div>
                     {data && (atLimit && !data.isPaid ? (
-                        <Link href="/checkout?pack=zanmi_plus&interval=annual" className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-accent-warm text-black text-sm font-semibold">
+                        <Link data-web-only href="/checkout?pack=zanmi_plus&interval=annual" className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-accent-warm text-black text-sm font-semibold">
                             <Crown size={14} /> Get Zanmi+ for more
                         </Link>
                     ) : (

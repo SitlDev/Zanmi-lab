@@ -1,4 +1,5 @@
 'use client';
+import { useIsStoreApp } from '@/lib/store-app-client';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,6 +11,7 @@ interface UserGuideModalProps {
 }
 
 export function UserGuideModal({ isOpen, onClose }: UserGuideModalProps) {
+    const storeApp = useIsStoreApp();
     const [activeTab, setActiveTab] = useState<'manifesting' | 'voice' | 'phases' | 'haptics' | 'protips'>('manifesting');
 
     const handleClose = () => {
@@ -89,6 +91,7 @@ export function UserGuideModal({ isOpen, onClose }: UserGuideModalProps) {
                             <span>3. 3-Month Relationship Phases</span>
                         </button>
                         <button
+                            data-web-only
                             onClick={() => setActiveTab('haptics')}
                             className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'haptics' ? 'bg-accent-primary text-white shadow-lg shadow-accent-primary/20' : 'bg-white/5 text-text-muted hover:text-white'}`}
                         >
@@ -199,7 +202,7 @@ export function UserGuideModal({ isOpen, onClose }: UserGuideModalProps) {
                                     <div className="p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center justify-between">
                                         <div>
                                             <span className="text-white font-bold">Phase 4: Devoted (Apex Soulmate)</span>
-                                            <p className="text-[10px] text-text-muted">90 Days (3 Months) · 3,500 Messages · Unlocks Uncensored Media & Intimate Questions</p>
+                                            <p className="text-[10px] text-text-muted">90 Days (3 Months) · 3,500 Messages · Unlocks {storeApp ? 'Deeper Questions' : 'Uncensored Media & Intimate Questions'}</p>
                                         </div>
                                         <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-[9px] font-bold text-rose-400">90 Days</span>
                                     </div>

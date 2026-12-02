@@ -4,6 +4,7 @@ import { OG_IMAGE, ZANMI_PLUS_MONTHLY_USD, ZANMI_PLUS_ANNUAL_USD } from '@/lib/s
 import "./globals.css";
 import "./lab-designs.css";
 import { DesignLabSwitcher } from "@/components/lab/DesignLabSwitcher";
+import { StoreAppGuard } from "@/components/store-app/StoreAppGuard";
 import { Suspense } from "react";
 import { PresenceTracker } from "@/components/providers/PresenceTracker";
 import { VisitTracker } from "@/components/providers/VisitTracker";
@@ -196,6 +197,12 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
+                {/* Store app: mark <html> before first paint so web-only features never flash (keeps pages static). */}
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: "try{if(/\\bZanmiApp\\/[\\w.-]+\\s*\\((ios|android)/i.test(navigator.userAgent)||/(?:^|; )zanmi_surface=(ios|android)/.test(document.cookie)){document.documentElement.setAttribute('data-store-app','1')}}catch(e){}",
+                    }}
+                />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
                 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet" />
@@ -218,6 +225,7 @@ export default function RootLayout({
                         {children}
                         <CookieConsentBanner />
                         <Suspense fallback={null}><MetaPixel /></Suspense>
+                        <StoreAppGuard />
                         <DesignLabSwitcher />
                     </ThemeProvider>
                 </SessionProvider>

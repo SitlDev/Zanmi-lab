@@ -1,4 +1,5 @@
 "use client";
+import { useIsStoreApp } from '@/lib/store-app-client';
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
@@ -6,7 +7,7 @@ import { Sparkles, Clock, X, ArrowRight } from 'lucide-react';
 import { isAdminEmail } from '@/lib/admins';
 import { useUserStore } from '@/hooks/useUserStore';
 
-export function WelcomeOfferBanner() {
+function WelcomeOfferBannerWeb() {
     const { data: session } = useSession();
     const { planId: storePlanId, createdAt: dbCreatedAt, userId: storeUserId } = useUserStore();
     const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number } | null>(null);
@@ -120,4 +121,11 @@ export function WelcomeOfferBanner() {
             </div>
         </div>
     );
+}
+
+/** The offer links to web checkout, so the store app never shows it. */
+export function WelcomeOfferBanner() {
+    const storeApp = useIsStoreApp();
+    if (storeApp) return null;
+    return <WelcomeOfferBannerWeb />;
 }

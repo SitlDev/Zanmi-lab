@@ -553,7 +553,7 @@ export const Message: React.FC<MessageProps> = ({ id, role, content, portrait, t
                 )}
 
                 {showUpgradeButton && (
-                    <div className="pt-1.5 pb-1 animate-in fade-in zoom-in-95 duration-300">
+                    <div data-web-only className="pt-1.5 pb-1 animate-in fade-in zoom-in-95 duration-300">
                         <a 
                             href="/checkout?pack=zanmi_plus&interval=annual"
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-accent-primary to-rose-600 text-white text-xs font-bold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all border border-white/20 cursor-pointer"

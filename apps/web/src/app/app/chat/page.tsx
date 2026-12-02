@@ -20,6 +20,7 @@ import { ChatInput } from '@/components/chat/ChatInput';
 import { VoiceOverlay } from '@/components/chat/VoiceOverlay';
 import { IncomingCallBanner } from '@/components/chat/IncomingCallBanner';
 import { ReplyBranchControls } from '@/components/chat/ReplyBranchControls';
+import { isStoreAppClient } from '@/lib/store-app-client';
 import { UpgradeModal } from '@/components/abundance/UpgradeModal';
 import { IntimacyMilestoneModal } from '@/components/chat/IntimacyMilestoneModal';
 import { UserGuideModal } from '@/components/chat/UserGuideModal';
@@ -1349,8 +1350,8 @@ function ChatPageContent() {
 
                                              if (markdownText) {
                                                  const linkTarget = normalizeCheckoutHref(match[2]);
-                                                 if (!isFreeUser && linkTarget.startsWith('/checkout')) {
-                                                     // Paying users: no upgrade links, just the text
+                                                 if ((!isFreeUser || isStoreAppClient()) && linkTarget.startsWith('/checkout')) {
+                                                     // Paying users and the store app: no upgrade links, just the text
                                                      parts.push(markdownText);
                                                      lastIndex = regex.lastIndex;
                                                      continue;

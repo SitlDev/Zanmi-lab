@@ -4,8 +4,10 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Star, Heart, Lock, CheckCircle2 } from 'lucide-react';
 import { useRelationshipStore } from '@/hooks/useRelationshipStore';
+import { useIsStoreApp } from '@/lib/store-app-client';
 
 export const LevelUpOverlay = () => {
+    const storeApp = useIsStoreApp();
     const { phaseId } = useRelationshipStore();
     const [lastPhase, setLastPhase] = useState(phaseId);
     const [isVisible, setIsVisible] = useState(false);
@@ -33,6 +35,10 @@ export const LevelUpOverlay = () => {
     ];
 
     if (!isVisible) return null;
+
+    // Store app: only show unlocks that exist in the app.
+    const WEB_ONLY_UNLOCKS = new Set(['Partial Intimacy', 'Explicit Scenes', 'Physical Bridge', 'Full Uninhibited Mode']);
+    if (storeApp) for (let i = 0; i < UNLOCKS.length; i++) UNLOCKS[i] = UNLOCKS[i].filter((u) => !WEB_ONLY_UNLOCKS.has(u));
 
     return (
         <AnimatePresence>
