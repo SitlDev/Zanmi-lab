@@ -11,6 +11,21 @@ so the server runs **store-safe mode** (`apps/web/src/lib/store-safe.ts`): compa
 - Other websites, email and phone links open outside the app.
 - Loading screen and a "Try again" screen when offline.
 
+## Zanmi+ in the app (in-app purchase)
+Every upgrade button in the web app opens the native paywall (`src/Paywall.tsx`): Apple / Google subscription,
+Restore purchases, Terms and Privacy, and — on the US App Store storefront only — a link to subscribe on zanmi.app.
+RevenueCat tells the server (`/api/revenuecat/webhook`), which turns Zanmi+ on or off.
+
+One-time setup:
+1. **App Store Connect:** create the app (`com.amn.zanmi`), then two auto-renewable subscriptions in one group,
+   e.g. `zanmi_plus_monthly` and `zanmi_plus_annual`. Sign the Paid Apps agreement and add banking/tax.
+2. **RevenueCat** (free up to $2.5k/month in tracked revenue): new project → add the iOS app (App Store Connect API key /
+   in-app purchase key) → products → entitlement **`zanmi_plus`** with both products → a **current** offering with
+   Monthly and Annual packages. Copy the public iOS SDK key into `app.json` → `expo.extra.revenuecatIosKey`.
+3. **Webhook:** RevenueCat → Integrations → Webhooks → URL `https://<your site>/api/revenuecat/webhook`,
+   Authorization header = a long random string. Put the same string in the web app's env as `REVENUECAT_WEBHOOK_AUTH`.
+4. In-app purchase needs a development or EAS build — it doesn't run in Expo Go (the paywall says purchases aren't set up).
+
 ## Run it
 ```bash
 npm install                     # from the repo root

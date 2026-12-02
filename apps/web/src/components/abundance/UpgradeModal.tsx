@@ -336,6 +336,6 @@ function UpgradeModalWeb({ isOpen, onClose, isPhaseGate: isPhaseGateProp = false
 /** In the store app, upgrades show a "coming soon" notice instead of web checkout (App Store rules). */
 export function UpgradeModal(props: UpgradeModalProps) {
     const storeApp = useIsStoreApp();
-    if (storeApp) return <StoreMembershipNotice isOpen={props.isOpen} onClose={props.onClose} />;
+    if (storeApp) return <StoreMembershipNotice isOpen={props.isOpen} onClose={props.onClose} reason={props.reason} />;
     return <UpgradeModalWeb {...props} />;
 }

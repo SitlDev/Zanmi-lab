@@ -22,6 +22,7 @@ import { PhysicalBridgeModal } from '@/components/abundance/PhysicalBridgeModal'
 import { BackstoryEditor } from '@/components/settings/BackstoryEditor';
 import { CompanionGuidanceEditor } from '@/components/settings/CompanionGuidanceEditor';
 import { useIsStoreApp } from '@/lib/store-app-client';
+import { postToNative } from '@/lib/native-bridge';
 import { CustomAvatarGenerator } from '@/components/settings/CustomAvatarGenerator';
 import { SelfieReferenceManager } from '@/components/settings/SelfieReferenceManager';
 import { SillyTavernImporter } from '@/components/settings/SillyTavernImporter';
@@ -572,7 +573,23 @@ export function SettingsView() {
             </div>
 
             {/* ── Category 1: 💳 Plan & Subscription ──────────────────────────── */}
-            {/* Store app: plans and billing are web-only until in-app purchase ships */}
+            {/* Store app: membership goes through the native paywall (Apple / Google in-app purchase). */}
+            {storeApp && (
+                <div className="mb-4 p-5 rounded-2xl bg-surface/30 border border-white/5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="text-xs font-bold text-text-primary">{(!planId || planId === 'signal') ? 'Spark' : 'Zanmi+'}</div>
+                        <p className="text-xs text-text-secondary">{(!planId || planId === 'signal') ? 'Unlimited messages and photos, voice calls and more with Zanmi+.' : 'Your Zanmi+ membership is active.'}</p>
+                    </div>
+                    {(!planId || planId === 'signal') ? (
+                        <button type="button" onClick={() => postToNative({ type: 'zanmi:open-paywall', reason: 'settings' })}
+                            className="shrink-0 px-4 py-2 rounded-full bg-accent-primary text-white text-xs font-bold">Get Zanmi+</button>
+                    ) : (
+                        <a href="https://apps.apple.com/account/subscriptions" className="shrink-0 px-4 py-2 rounded-full border border-white/20 text-text-primary text-xs font-bold">Manage</a>
+                    )}
+                </div>
+            )}
+
+            {/* Web: plans and billing (Stripe). Hidden in the store app. */}
             <div data-web-only>
             <AccordionCategory
                 id="plan"

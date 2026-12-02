@@ -47,7 +47,9 @@
         ],
         "scheme": "zanmi",
         "extra": {
-            "zanmiUrl": "https://zanmi.app"
+            "zanmiUrl": "https://zanmi.app",
+            "revenuecatIosKey": "",
+            "revenuecatAndroidKey": ""
         }
     }
 }

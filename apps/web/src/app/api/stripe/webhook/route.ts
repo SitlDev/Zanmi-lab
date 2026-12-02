@@ -6,6 +6,7 @@ import { sql, updateTable } from '@/lib/db';
 import { activePartnerIdSql } from '@/lib/active-companion';
 import Stripe from 'stripe';
 import { markRefereeDiscountUsed, rewardReferrerForPayment } from '@/lib/referrals';
+import { setPaySourceActive } from '@/lib/subscription-sync';
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -43,6 +44,9 @@ async function applyGrant(userId: string, packId: PackId, includeToy: boolean = 
         if (grant.plan_id === 'soulmate') {
             metaPatch.haptic_enabled = includeToy;
         }
+
+        // Two ways to pay for Zanmi+ (lib/subscription-sources): mark the Stripe one active.
+        if (grant.plan_id === 'soulmate') metaPatch.stripe_active = true;
 
         if (Object.keys(metaPatch).length > 0) patch.metadata = { ...currentMeta, ...metaPatch };
 
@@ -144,7 +148,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
     try {
         // 1. Downgrade user plan to free 'signal' tier while keeping email & companion intact
-        await sql`UPDATE users SET plan_id = 'signal' WHERE id = ${userId}`;
+        await setPaySourceActive(userId, 'stripe', false); // keeps Zanmi+ if an App Store subscription still pays
 
         // 2. Fetch user profile & companion name to personalize winback email
         const [userRows, partnerRows] = await Promise.all([
@@ -310,7 +314,7 @@ export async function POST(req: NextRequest) {
                     } else if (subscription.status === 'unpaid' || subscription.status === 'canceled') {
                         // Stripe exhausted retries or subscription was canceled - revoke paid access
                         console.log(`[Stripe Webhook] Subscription status is ${subscription.status} — downgrading user ${userId} to free tier`);
-                        await sql`UPDATE users SET plan_id = 'signal' WHERE id = ${userId}`;
+                        await setPaySourceActive(userId, 'stripe', false); // keeps Zanmi+ if an App Store subscription still pays
                     }
                 }
                 break;

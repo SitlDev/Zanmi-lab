@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-const extra = (Constants.expoConfig?.extra || {}) as { zanmiUrl?: string };
+const extra = (Constants.expoConfig?.extra || {}) as { zanmiUrl?: string; revenuecatIosKey?: string; revenuecatAndroidKey?: string };
 
 /** The web app the store app loads. Override per build with app.json → expo.extra.zanmiUrl (e.g. the lab URL). */
 export const ZANMI_URL = (extra.zanmiUrl || 'https://zanmi.app').replace(/\/+$/, '');
@@ -16,3 +16,7 @@ export const COLORS = {
     muted: '#a89a90',
     accent: '#c4626a',
 };
+
+/** RevenueCat public SDK keys (app.json → expo.extra). Empty = purchases off (the paywall says so). */
+export const REVENUECAT_IOS_KEY = extra.revenuecatIosKey || '';
+export const REVENUECAT_ANDROID_KEY = extra.revenuecatAndroidKey || '';

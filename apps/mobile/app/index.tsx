@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { APP_VERSION, COLORS, START_PATH, ZANMI_URL } from '../src/config';
 import { appUserAgentSuffix, decideNavigation, surfaceCookieScript } from '../src/navigation-policy';
+import { parseWebMessage, PURCHASE_COMPLETE_SCRIPT } from '../src/bridge';
+import { configurePurchases, identify } from '../src/purchases';
+import { Paywall } from '../src/Paywall';
 
 const PLATFORM: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
@@ -17,6 +20,21 @@ export default function ZanmiApp() {
     const [canGoBack, setCanGoBack] = useState(false);
     const [firstLoadDone, setFirstLoadDone] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [paywallOpen, setPaywallOpen] = useState(false);
+
+    useEffect(() => { configurePurchases(); }, []);
+
+    // Messages from the web app: who is signed in (for purchases) and "open the paywall".
+    const onMessage = useCallback((e: WebViewMessageEvent) => {
+        const msg = parseWebMessage(e.nativeEvent.data);
+        if (!msg) return;
+        if (msg.type === 'zanmi:identify') identify(msg.userId);
+        if (msg.type === 'zanmi:open-paywall') setPaywallOpen(true);
+    }, []);
+
+    const onPurchased = useCallback(() => {
+        webRef.current?.injectJavaScript(PURCHASE_COMPLETE_SCRIPT);
+    }, []);
 
     // Android hardware back: go back inside the web app first.
     useEffect(() => {
@@ -37,7 +55,7 @@ export default function ZanmiApp() {
         const decision = decideNavigation(req.url, ZANMI_URL);
         if (decision === 'allow') return true;
         if (decision === 'purchase') {
-            Alert.alert('Zanmi+', 'Memberships in the app are coming soon. Your current plan keeps working here.');
+            setPaywallOpen(true); // web checkout links inside the app open the in-app paywall instead
             return false;
         }
         Linking.openURL(req.url).catch(() => {});
@@ -60,6 +78,7 @@ export default function ZanmiApp() {
                 injectedJavaScriptBeforeContentLoaded={surfaceCookieScript(PLATFORM)}
                 onShouldStartLoadWithRequest={onShouldStart}
                 onNavigationStateChange={onNav}
+                onMessage={onMessage}
                 onLoadEnd={() => setFirstLoadDone(true)}
                 onError={() => setFailed(true)}
                 onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setFailed(true); }}
@@ -77,6 +96,8 @@ export default function ZanmiApp() {
                 decelerationRate="normal"
                 style={styles.web}
             />
+
+            <Paywall visible={paywallOpen} onClose={() => setPaywallOpen(false)} onPurchased={onPurchased} />
 
             {!firstLoadDone && !failed && (
                 <View style={styles.overlay} pointerEvents="none">

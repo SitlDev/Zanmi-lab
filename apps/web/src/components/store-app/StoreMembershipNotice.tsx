@@ -1,11 +1,23 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
+import { postToNative } from '@/lib/native-bridge';
 
-/** What the app shows wherever the website would show an upgrade/checkout screen (until in-app purchase ships). */
-export function StoreMembershipNotice({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-    if (!isOpen) return null;
+/**
+ * In the store app, every upgrade entry point opens the native paywall (Apple / Google in-app purchase,
+ * plus the web checkout link where the store allows it). An app build without the bridge falls back to a notice.
+ */
+export function StoreMembershipNotice({ isOpen, onClose, reason }: { isOpen: boolean; onClose: () => void; reason?: string }) {
+    const [nativeOpened, setNativeOpened] = useState(false);
+    useEffect(() => {
+        if (!isOpen) { setNativeOpened(false); return; }
+        if (postToNative({ type: 'zanmi:open-paywall', reason })) {
+            setNativeOpened(true);
+            onClose();
+        }
+    }, [isOpen, onClose, reason]);
+    if (!isOpen || nativeOpened) return null;
     return (
         <div className="fixed inset-0 z-[9500] flex items-center justify-center bg-black/60 p-6" onClick={onClose} role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-lg border border-border bg-bg-elevated p-6 text-center shadow-modal" onClick={(e) => e.stopPropagation()}>
