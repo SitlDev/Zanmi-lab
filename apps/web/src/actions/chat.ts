@@ -8051,6 +8051,68 @@ export async function generatePartnerVideo(
     return runFalVideo(targetImageUrl, prompt, user.id);
 }
 
+/**
+ * Video calls, step 1: the companion's looping idle clip, played the moment a call opens.
+ * Called when the chat loads (warm-up) and when the call screen opens. Starts a background fal job when the clip
+ * is missing or the portrait changed; returns the clip right away when it's ready, else 'pending'.
+ */
+export async function getCompanionIdleClip(): Promise<{ status: 'ready' | 'pending' | 'unavailable'; url?: string }> {
+    const user = await getAuthUser().catch(() => null);
+    if (!user?.id) return { status: 'unavailable' };
+    try {
+        const { userHasVoiceAccess } = await import('@/lib/voice-access-server');
+        if (!(await userHasVoiceAccess(user.id))) return { status: 'unavailable' };
+        const rows = await sql`
+            SELECT id, custom_avatar_url, avatar_image_url, avatar_id, avatar_gender, age,
+                   idle_video_url, idle_video_image, idle_video_status, idle_video_requested_at
+              FROM partners WHERE user_id = ${user.id} AND id = ${activePartnerIdSql(user.id)} LIMIT 1`;
+        const p = rows[0];
+        if (!p) return { status: 'unavailable' };
+        let portrait: string | null = p.custom_avatar_url || p.avatar_image_url || null;
+        if (!portrait && p.avatar_id) {
+            const { getPortraitById } = await import('@zanmi/core/types/portrait');
+            const g = (p.avatar_gender === 'm' || p.avatar_gender === 'nb' ? p.avatar_gender : 'f') as any;
+            portrait = getPortraitById(p.avatar_id, g, p.age || 30)?.imageUrl || null;
+        }
+        const { decideIdleClip, IDLE_CLIP_PROMPT } = await import('@/lib/call-idle-clip');
+        const d = decideIdleClip({ portrait, url: p.idle_video_url, sourceImage: p.idle_video_image, status: p.idle_video_status, requestedAt: p.idle_video_requested_at });
+        if (d.action === 'ready') return { status: 'ready', url: d.url };
+        if (d.action === 'unavailable') return { status: 'unavailable' };
+        if (d.action === 'generate') {
+            // Claim the job atomically so two tabs don't both start one.
+            const claimed = await sql`
+                UPDATE partners SET idle_video_status = 'pending', idle_video_requested_at = NOW(), idle_video_image = ${portrait}
+                 WHERE id = ${p.id} AND user_id = ${user.id}
+                   AND (idle_video_status IS DISTINCT FROM 'pending' OR idle_video_requested_at < NOW() - INTERVAL '10 minutes'
+                        OR idle_video_image IS DISTINCT FROM ${portrait})
+                RETURNING id`;
+            if (claimed.length) {
+                const partnerId = p.id;
+                const userId = user.id;
+                const sourcePortrait = portrait;
+                // Background: the Node server keeps running after the response; result lands in partners.idle_video_*.
+                void runFalVideo(sourcePortrait, IDLE_CLIP_PROMPT, userId).then(async (r) => {
+                    if (r.success && r.url) {
+                        await sql`UPDATE partners SET idle_video_url = ${r.url}, idle_video_status = 'ready'
+                                   WHERE id = ${partnerId} AND user_id = ${userId} AND idle_video_image = ${sourcePortrait}`;
+                    } else {
+                        console.warn('[idle-clip] generation failed:', r.error);
+                        await sql`UPDATE partners SET idle_video_status = 'failed' WHERE id = ${partnerId} AND user_id = ${userId}`;
+                    }
+                }).catch(async (e) => {
+                    console.warn('[idle-clip] generation crashed:', e?.message);
+                    await sql`UPDATE partners SET idle_video_status = 'failed' WHERE id = ${partnerId} AND user_id = ${userId}`.catch(() => {});
+                });
+            }
+        }
+        // While it's being made the call shows the still portrait (an older clip may show an outdated face).
+        return { status: 'pending' };
+    } catch (e: any) {
+        if (e?.code !== '42703') console.warn('[idle-clip] lookup failed:', e?.code ?? e?.message);
+        return { status: 'unavailable' };
+    }
+}
+
 function createKlingJwt(ak: string, sk: string): string {
     const crypto = require('crypto');
     const header = { alg: "HS256", typ: "JWT" };

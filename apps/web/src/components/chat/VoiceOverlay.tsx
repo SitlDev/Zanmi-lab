@@ -29,6 +29,9 @@ const VoiceOverlayInner: React.FC<VoiceOverlayProps> = ({
     const { mood, avatarId, avatarGender, partnerAge, name: partnerName } = useRelationshipStore();
     const portrait = useActivePortrait();
     const [volumeLevel, setVolumeLevel] = useState(0);
+    // Video calls step 1: looping idle clip of the companion (lib/call-idle-clip). Fades in over the portrait.
+    const [idleClipUrl, setIdleClipUrl] = useState<string | null>(null);
+    const [idleClipPlaying, setIdleClipPlaying] = useState(false);
     const [sttError, setSttError] = useState<string | null>(null);
     const [isFetchingToken, setIsFetchingToken] = useState(false);
     const [isReconnecting, setIsReconnecting] = useState(false);
@@ -196,6 +199,25 @@ const VoiceOverlayInner: React.FC<VoiceOverlayProps> = ({
     }, [conversation.status, data, partnerName, mood]);
     connectRef.current = connectToElevenLabs;
 
+    // ── Idle clip: fetch when the call opens; while it's being made, check again every 20s (up to ~5 min) ──
+    useEffect(() => {
+        if (!isOpen) { setIdleClipPlaying(false); return; }
+        let cancelled = false;
+        let tries = 0;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const check = async () => {
+            try {
+                const { getCompanionIdleClip } = await import('@/actions/chat');
+                const r = await getCompanionIdleClip();
+                if (cancelled) return;
+                if (r.status === 'ready' && r.url) setIdleClipUrl(r.url);
+                else if (r.status === 'pending' && ++tries < 15) timer = setTimeout(check, 20_000);
+            } catch { /* the still portrait stays */ }
+        };
+        check();
+        return () => { cancelled = true; if (timer) clearTimeout(timer); };
+    }, [isOpen]);
+
     // ── Keep the screen on during a call (phones lock after ~30s and that cuts the mic) ──
     useEffect(() => {
         if (!isOpen || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
@@ -361,6 +383,23 @@ const VoiceOverlayInner: React.FC<VoiceOverlayProps> = ({
                                 <div className="w-full h-full flex items-center justify-center">
                                     <Sparkles size={40} className="text-accent-primary animate-pulse" />
                                 </div>
+                            )}
+                            {/* Looping idle clip: the companion is "on camera" from the first second of the call.
+                                Live lip sync (lab plan #13, step 2) will fade in above this layer. */}
+                            {idleClipUrl && (
+                                <video
+                                    key={idleClipUrl}
+                                    src={idleClipUrl}
+                                    autoPlay
+                                    loop
+                                    muted
+                                    playsInline
+                                    preload="auto"
+                                    aria-hidden="true"
+                                    onPlaying={() => setIdleClipPlaying(true)}
+                                    onError={() => setIdleClipPlaying(false)}
+                                    className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${idleClipPlaying ? 'opacity-100' : 'opacity-0'} ${aiSpeaking ? 'scale-[1.04]' : 'scale-100'}`}
+                                />
                             )}
                         </div>
                         {isWhisperMode && (

@@ -60,7 +60,7 @@ Run `supabase/migrations/20261129_a_companion_guidance.sql` on the lab database 
 
 Unit tests: `npx tsx --test src/lib/__tests__/{companion-guidance,live-call-action,reply-branches,web-context}.test.ts` (from `apps/web`).
 
-| 13 | Video calls (Live Avatar) | Planned — voice connects instantly, a pre-made looping idle clip of the companion (fal, from the latest photo) plays at once, the model warms up when the call button is tapped, and live lip-sync fades in when ready | — |
+| 13 | Video calls (Live Avatar) | **Step 1 built** — voice connects as before; a looping idle clip of the companion (fal, made once per portrait from the profile photo, never from chat photos) fades in over the portrait as soon as the call opens and reacts subtly while the companion speaks. The clip is warmed up when the chat loads, so it's usually ready before the first call. Migration `20261202_b_call_idle_clip.sql`. **Step 2 (live lip sync) waits on a provider pick + API key** — Simli recommended (cheapest, fastest); needs the call's audio stream fed to the provider | `lib/call-idle-clip.ts`, `getCompanionIdleClip` in `actions/chat.ts`, `VoiceOverlay.tsx` |
 
 ### Multiple companions: database steps (in order)
 1. `scripts/multi-companion/backfill.sql` (or the on-deploy `mc-backfill`) — fills `partner_id` and `users.active_partner_id`. Rows left with NULL `partner_id` show under every companion, so the backfill must be complete.

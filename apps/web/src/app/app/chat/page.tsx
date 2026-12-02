@@ -553,6 +553,11 @@ function ChatPageContent() {
         unlock(); // Prime autoplay gate on user gesture
         setVoiceOverlayOpen(true);
     }, [unlock, setVoiceOverlayOpen, session?.user?.email, openUpgrade]);
+    // Video calls: warm up the companion's idle clip when the chat opens, so it's ready before a call starts.
+    useEffect(() => {
+        import('@/actions/chat').then(({ getCompanionIdleClip }) => getCompanionIdleClip()).catch(() => {});
+    }, []);
+
     // Zanmi Lab live action: companion-initiated call.
     const incomingCall = useChatStore((st) => st.incomingCall);
     const declineIncomingCall = useCallback(() => useChatStore.getState().setIncomingCall(false), []);
