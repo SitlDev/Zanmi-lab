@@ -15,6 +15,7 @@ type Fbq = (...args: unknown[]) => void;
 
 export function fbTrack(event: string, params?: Record<string, unknown>, eventId?: string) {
     if (!PIXEL_ID || typeof window === 'undefined') return;
+    if (document.documentElement.hasAttribute('data-store-app')) return;
     const fbq = (window as unknown as { fbq?: Fbq }).fbq;
     if (!fbq) return;
     try {
@@ -26,6 +27,8 @@ export function fbTrack(event: string, params?: Record<string, unknown>, eventId
 }
 
 function hasAdConsent() {
+    // Store app: no cross-app tracking without Apple's App Tracking Transparency prompt, so the pixel stays off.
+    try { if (document.documentElement.hasAttribute('data-store-app')) return false; } catch {}
     try { return (localStorage.getItem('zanmi_privacy_consent') || '').startsWith('accepted'); } catch { return false; }
 }
 

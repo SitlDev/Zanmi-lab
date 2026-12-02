@@ -2,13 +2,14 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { Portrait } from '../portraits/Portrait';
 import { Portrait as PortraitType } from '@zanmi/core/types/portrait';
-import { Sparkles, X, Lock, Play, Pause, Mic, FileText, Download, ExternalLink, MailCheck, Loader2, Brain, Code2, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Sparkles, X, Lock, Play, Pause, Mic, FileText, Download, ExternalLink, MailCheck, Loader2, Brain, Code2, CheckCircle2, ChevronDown, ChevronUp, Flag } from 'lucide-react';
 import { useUserStore } from '@/hooks/useUserStore';
 import { useChatStore } from '@/hooks/useChatStore';
 import { useRelationshipStore } from '@/hooks/useRelationshipStore';
 import { useOnboardingStore } from '@/hooks/useOnboardingStore';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ReportMessageSheet } from '@/components/chat/ReportMessageSheet';
 import { sanitizeMediaUrl } from '@/lib/utils/media';
 
 const VoiceNotePlayer: React.FC<{ audioUrl: string; duration?: number; isUser: boolean }> = ({ audioUrl, duration, isUser }) => {
@@ -426,6 +427,7 @@ export const Message: React.FC<MessageProps> = ({ id, role, content, portrait, t
     const isPartner = role === 'assistant';
     const [isFullscreen, setIsFullscreen] = React.useState(false);
     const [isLoaded, setIsLoaded] = React.useState(false);
+    const [reportOpen, setReportOpen] = React.useState(false);
     const router = useRouter();
     
     const planId = useUserStore((s) => s.planId);
@@ -520,6 +522,9 @@ export const Message: React.FC<MessageProps> = ({ id, role, content, portrait, t
         }
         return parts.length > 0 ? parts : text;
     };
+
+    // Reported by the user: hidden from the thread (App Store reporting, see ReportMessageSheet).
+    if ((metadata as any)?.hiddenByReport) return null;
 
     return (
         <div className={cn(
@@ -722,13 +727,37 @@ export const Message: React.FC<MessageProps> = ({ id, role, content, portrait, t
                     <ProjectFeatureCard feature={metadata.projectFeature} />
                 )}
 
-                {timestamp && (
-                    <p className={cn(
-                        "text-[10px] text-text-muted px-2 uppercase tracking-widest",
-                        isPartner ? "text-left" : "text-right"
-                    )}>
-                        {timestamp}
-                    </p>
+                {(timestamp || isPartner) && (
+                    <div className={cn("flex items-center gap-2 px-2", isPartner ? "justify-start" : "justify-end")}>
+                        {timestamp && (
+                            <p className="text-[10px] text-text-muted uppercase tracking-widest">{timestamp}</p>
+                        )}
+                        {isPartner && !metadata?.isGeneratingImage && (
+                            <button
+                                type="button"
+                                onClick={() => setReportOpen(true)}
+                                aria-label="Report this message"
+                                title="Report"
+                                className="p-1 -m-1 text-text-muted/60 hover:text-text-primary"
+                            >
+                                <Flag size={11} />
+                            </button>
+                        )}
+                    </div>
+                )}
+                {isPartner && (
+                    <ReportMessageSheet
+                        open={reportOpen}
+                        onClose={() => setReportOpen(false)}
+                        content={content}
+                        messageId={(metadata as any)?.dbId ? String((metadata as any).dbId) : undefined}
+                        imageUrl={metadata?.imageUrl}
+                        onReported={() => {
+                            import('@/hooks/useChatStore').then(({ useChatStore }) => {
+                                useChatStore.setState((st) => ({ messages: st.messages.filter((m) => m.id !== id) }));
+                            });
+                        }}
+                    />
                 )}
             </div>
         </div>
