@@ -39,6 +39,9 @@ ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+# Design Lab switch: "1" only on the lab deployment; empty everywhere else.
+ARG NEXT_PUBLIC_DESIGN_LAB
+ENV NEXT_PUBLIC_DESIGN_LAB=${NEXT_PUBLIC_DESIGN_LAB}
 
 # Decode base64-wrapped public images so they are static files in public/
 RUN node apps/web/scripts/decode-public-assets.mjs
