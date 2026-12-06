@@ -198,19 +198,19 @@ function AuthPageContent() {
                         </div>
                     </div>
 
-                    {/* Enticing Free Access & Features Banner */}
+                    {/* What's inside Zanmi */}
                     <div className="bg-gradient-to-r from-accent-primary/15 via-rose-950/40 to-purple-950/40 border border-rose-500/30 rounded-2xl p-4 shadow-xl backdrop-blur-xl space-y-3">
                         <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                             <div className="flex items-center gap-2">
-                                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                                <span className="text-[10.5px] font-black uppercase tracking-widest text-emerald-300">100% Free Access Included</span>
+                                <span className="flex h-2 w-2 rounded-full bg-emerald-400" />
+                                <span className="text-[10.5px] font-black uppercase tracking-widest text-emerald-300">Start on Spark · Upgrade anytime</span>
                             </div>
-                            <span className="text-[9px] font-bold text-white/50 uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded">No Credit Card Needed</span>
+                            <span className="text-[9px] font-bold text-white/70 uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded">No Credit Card Needed</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-[10.5px]">
                             <div className="flex items-center gap-1.5 text-white/90">
                                 <Check size={12} className="text-emerald-400 shrink-0" />
-                                <span>Free Daily Messages</span>
+                                <span>Daily Messages</span>
                             </div>
                             <div className="flex items-center gap-1.5 text-white/90">
                                 <Check size={12} className="text-emerald-400 shrink-0" />
@@ -244,7 +244,7 @@ function AuthPageContent() {
                                         placeholder="123456"
                                         required
                                         autoFocus
-                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 text-center font-mono text-2xl tracking-[0.4em] text-accent-warm outline-none focus:border-accent-primary transition-all placeholder:text-white/10 shadow-inner font-bold"
+                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 text-center font-mono text-2xl tracking-[0.4em] text-accent-warm outline-none focus:border-accent-primary transition-all placeholder:text-white/30 shadow-inner font-bold"
                                     />
                                 </div>
 
@@ -309,13 +309,13 @@ function AuthPageContent() {
                                         <span className="w-full border-t border-white/10" />
                                     </div>
                                     <div className="relative bg-[#0d0d0e] px-4">
-                                        <span className="text-[9px] uppercase font-black text-white/30 tracking-widest whitespace-nowrap">or continue with email</span>
+                                        <span className="text-[10px] uppercase font-black text-white/60 tracking-widest whitespace-nowrap">or continue with email</span>
                                     </div>
                                 </div>
 
                                 <form onSubmit={handleSubmit} className="space-y-4">
                                     <div className="relative group">
-                                        <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-white/20 group-focus-within:text-accent-primary transition-colors">
+                                        <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-white/50 group-focus-within:text-accent-primary transition-colors">
                                             <Mail size={16} />
                                         </div>
                                     <input
@@ -325,12 +325,12 @@ function AuthPageContent() {
                                         placeholder="your@email.com"
                                         required
                                         style={{ fontSize: '16px' }}
-                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 pl-14 pr-6 text-white outline-none focus:border-accent-primary transition-all placeholder:text-white/20 shadow-inner"
+                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 pl-14 pr-6 text-white outline-none focus:border-accent-primary transition-all placeholder:text-white/45 shadow-inner"
                                     />
                                 </div>
 
                                 <div className="relative group">
-                                    <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-white/20 group-focus-within:text-accent-primary transition-colors">
+                                    <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-white/50 group-focus-within:text-accent-primary transition-colors">
                                         <Lock size={16} />
                                     </div>
                                     <input
@@ -341,12 +341,12 @@ function AuthPageContent() {
                                         required
                                         minLength={mode === 'signup' ? 8 : undefined}
                                         style={{ fontSize: '16px' }}
-                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 pl-14 pr-14 text-white outline-none focus:border-accent-primary transition-all placeholder:text-white/20 shadow-inner"
+                                        className="w-full bg-black border border-white/20 rounded-2xl py-4 pl-14 pr-14 text-white outline-none focus:border-accent-primary transition-all placeholder:text-white/45 shadow-inner"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-5 top-1/2 -translate-y-1/2 text-white/20 hover:text-accent-primary transition-colors cursor-pointer"
+                                        className="absolute right-5 top-1/2 -translate-y-1/2 text-white/60 hover:text-accent-primary transition-colors cursor-pointer"
                                     >
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>
@@ -355,10 +355,10 @@ function AuthPageContent() {
                                 {mode === 'signup' && (
                                     <div className="text-[10px] text-text-muted space-y-1 px-1">
                                         <p className="flex items-center gap-1.5">
-                                            <span className={EMAIL_REGEX.test(email) ? "text-emerald-400 font-bold" : "text-white/30"}>✓ Valid email format</span>
+                                            <span className={EMAIL_REGEX.test(email) ? "text-emerald-400 font-bold" : "text-white/60"}>✓ Valid email format</span>
                                         </p>
                                         <p className="flex items-center gap-1.5">
-                                            <span className={SYMBOL_REGEX.test(password) && password.length >= 8 ? "text-emerald-400 font-bold" : "text-white/30"}>✓ Minimum 8 characters & at least 1 symbol (!@#$%^&*)</span>
+                                            <span className={SYMBOL_REGEX.test(password) && password.length >= 8 ? "text-emerald-400 font-bold" : "text-white/60"}>✓ Minimum 8 characters & at least 1 symbol (!@#$%^&*)</span>
                                         </p>
                                     </div>
                                 )}
@@ -366,7 +366,7 @@ function AuthPageContent() {
                                 {mode === 'login' && (
                                     <div className="flex justify-end">
                                         <Link href="/auth/forgot-password"
-                                            className="text-[10px] font-black text-white/30 uppercase tracking-widest hover:text-accent-primary transition-colors">
+                                            className="text-[10px] font-black text-white/60 uppercase tracking-widest hover:text-accent-primary transition-colors">
                                             Forgot password?
                                         </Link>
                                     </div>

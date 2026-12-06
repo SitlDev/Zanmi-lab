@@ -39,7 +39,6 @@ export const metadata: Metadata = {
         "romantic AI",
         "sub-200ms voice calls AI",
         "haptic toy sync AI",
-        "uncensored AI partner",
         "SillyTavern character import"
     ],
     authors: [{ name: "KnotStranded LLC", url: "https://zanmi.app" }],
@@ -64,8 +63,8 @@ export const metadata: Metadata = {
         index: process.env.NEXT_PUBLIC_DESIGN_LAB !== "1",
         follow: process.env.NEXT_PUBLIC_DESIGN_LAB !== "1",
         googleBot: {
-            index: true,
-            follow: true,
+            index: process.env.NEXT_PUBLIC_DESIGN_LAB !== "1",
+            follow: process.env.NEXT_PUBLIC_DESIGN_LAB !== "1",
             'max-video-preview': -1,
             'max-image-preview': 'large',
             'max-snippet': -1,

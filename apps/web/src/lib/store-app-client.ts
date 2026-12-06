@@ -28,7 +28,7 @@ export function useIsStoreApp(): boolean {
 }
 
 /** Pages that sell or market web-only things; the app sends people back to the chat instead. */
-export const STORE_APP_BLOCKED_PATHS = [/^\/checkout(\/|$)/, /^\/pricing(\/|$)/, /^\/landing(\/|$)/];
+export const STORE_APP_BLOCKED_PATHS = [/^\/checkout(\/|$)/, /^\/pricing(\/|$)/, /^\/landing(\/|$)/, /^\/hardware(\/|$)/];
 
 export function isBlockedInStoreApp(pathname: string): boolean {
     return STORE_APP_BLOCKED_PATHS.some((re) => re.test(pathname || ''));

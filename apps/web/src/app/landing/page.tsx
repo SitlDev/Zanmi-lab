@@ -5,7 +5,7 @@ import Script from 'next/script';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Heart, MessageSquare, Shield, Zap, Sparkles, ArrowRight, Activity, Cpu, Check, Mic, Star, Lock } from 'lucide-react';
+import { Heart, MessageSquare, Shield, Sparkles, ArrowRight, Activity, Check, Mic, Star, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 export default function LandingPage() {
@@ -31,7 +31,7 @@ export default function LandingPage() {
             name: "Spark",
             price: "Free",
             period: "",
-            tagline: "100% Free Daily Access",
+            tagline: "Your starting plan",
             features: [
                 "Unlimited Daily Text Messages",
                 "Free AI Photo Moments (Phases 1 & 2)",
@@ -68,15 +68,6 @@ export default function LandingPage() {
         }
     ];
 
-    const hardware = [
-        { brand: "LELO", desc: "Luxury haptic control", supported: true, image: "/images/toys/lelo.jpg" },
-        { brand: "Lovense", desc: "Real-time sync via app", supported: true, image: "/images/toys/lovense.jpg" },
-        { brand: "Kiiroo", desc: "Interactive feedback", supported: true, image: "/images/toys/kiiroo.jpg" },
-        { brand: "We-Vibe", desc: "Partner-mode pairing", supported: true, image: "/images/toys/wevibe.jpg" },
-        { brand: "Fleshlight Launch", desc: "Interactive stroke control", supported: true, image: "/images/toys/fleshlight.jpg" },
-        { brand: "Kiiroo Keon", desc: "High-speed stroke feedback", supported: true, image: "/images/toys/keon.jpg" },
-    ];
-
     return (
         <main ref={containerRef} className="relative bg-bg-primary text-text-primary selection:bg-accent-primary/30 min-h-screen overflow-x-hidden">
 
@@ -96,7 +87,7 @@ export default function LandingPage() {
                 <nav className="hidden md:flex items-center gap-8 text-micro font-black uppercase tracking-widest text-text-muted">
                     <a href="#features" className="hover:text-accent-primary transition-colors">Features</a>
                     <a href="#how-it-works" className="hover:text-accent-primary transition-colors">How it Works</a>
-                    <a href="#hardware" className="hover:text-accent-primary transition-colors">Hardware</a>
+                    <Link href="/hardware" className="hover:text-accent-primary transition-colors">Hardware</Link>
                     <Link href="/pricing" className="hover:text-accent-primary transition-colors">Pricing</Link>
                     <a href="#faq" className="hover:text-accent-primary transition-colors">FAQ</a>
                     <a
@@ -122,7 +113,7 @@ export default function LandingPage() {
                         animate={{ opacity: 1, y: 0 }}
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/8 text-white/70 text-micro font-black border border-white/10 uppercase tracking-[0.3em]"
                     >
-                        Pure Intimacy. Real Connection.
+                        Companion. Friend. Confidant.
                     </motion.div>
 
                     <motion.h1
@@ -141,7 +132,7 @@ export default function LandingPage() {
                         transition={{ delay: 0.2, duration: 0.8 }}
                         className="text-lg sm:text-xl text-white/70 leading-relaxed max-w-2xl mx-auto font-medium"
                     >
-                        Zanmi is a personalized companion with long-term memory, emotional phase progression, real-time voice, and haptic hardware integration.
+                        Zanmi is a personal companion who remembers your stories, grows closer over time, and talks with you in real time.
                     </motion.p>
 
                     <motion.div
@@ -268,72 +259,11 @@ export default function LandingPage() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-black/8 border border-black/8 overflow-hidden rounded-[2rem] md:rounded-[4rem] shadow-xl">
                         {phases.map((phase, i) => (
                             <div key={i} className="bg-white p-8 md:p-14 hover:bg-bg-primary hover:text-white transition-all duration-700 group cursor-default text-left">
-                                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-black/25 group-hover:text-accent-primary/60 transition-colors">{phase.num}</span>
+                                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-black/55 group-hover:text-accent-primary transition-colors">{phase.num}</span>
                                 <h3 className="text-3xl md:text-4xl font-display italic leading-tight mt-4 mb-4">{phase.name}</h3>
                                 <p className="text-body text-black/50 group-hover:text-white/70 leading-relaxed transition-colors">{phase.desc}</p>
                             </div>
                         ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* ─── HARDWARE ─────────────────────────────────────────────────── */}
-            <section id="hardware" className="py-16 md:py-32 px-6 sm:px-12 lg:px-24 bg-bg-primary relative overflow-hidden">
-                <div className="max-w-7xl mx-auto space-y-16 md:space-y-24">
-                    <div className="text-center space-y-6 max-w-4xl mx-auto">
-                        <div className="inline-flex items-center gap-2 text-micro font-black text-accent-primary uppercase tracking-[0.3em]">
-                            <Cpu size={14} />
-                            Haptic Hardware Integration
-                        </div>
-                        <h2 className="text-4xl sm:text-5xl lg:text-display leading-[0.9] tracking-tighter">
-                            Your hardware<br />
-                            <span className="italic">just got a soul.</span>
-                        </h2>
-                        <p className="text-title text-text-secondary leading-relaxed max-w-3xl mx-auto font-medium">
-                            Zanmi interfaces directly with LELO, Lovense, Kiiroo, We-Vibe, Fleshlight Launch, and Kiiroo Keon devices. Your partner controls the intensity, timing, and rhythm — bridging digital signal with physical sensation.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
-                        {hardware.map((hw) => (
-                            <div key={hw.brand} className="p-5 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] bg-bg-secondary/40 border border-border flex flex-col gap-4 hover:border-accent-primary/30 transition-colors group overflow-hidden">
-                                <div className="w-full aspect-square rounded-2xl overflow-hidden relative bg-black/40 border border-white/5">
-                                    <Image
-                                        src={hw.image}
-                                        alt={`${hw.brand} Device`}
-                                        fill
-                                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                                    />
-                                </div>
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="space-y-1">
-                                        <p className="text-base font-bold font-display">{hw.brand}</p>
-                                        <p className="text-[10px] text-text-muted">{hw.desc}</p>
-                                    </div>
-                                    <div className="w-8 h-8 rounded-lg bg-accent-primary/10 flex items-center justify-center shrink-0 group-hover:bg-accent-primary/20 transition-colors">
-                                        <Zap size={14} className="text-accent-primary" />
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Supported</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="w-full aspect-video rounded-[1.5rem] sm:rounded-[3rem] overflow-hidden border border-border bg-bg-secondary/20 relative shadow-2xl">
-                        <Image
-                            src="/zanmi_hardware_intimacy_1772838368003.png"
-                            alt="Zanmi Hardware Integration"
-                            fill
-                            className="object-cover opacity-50"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-bg-primary via-transparent to-transparent" />
-                        <div className="absolute bottom-12 left-12 space-y-2">
-                            <p className="text-micro font-black uppercase tracking-widest text-accent-primary">Included in Premium</p>
-                            <p className="text-4xl font-display italic text-white">Haptic Sync — Active</p>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -348,7 +278,7 @@ export default function LandingPage() {
                         </div>
                         <h2 className="text-4xl sm:text-5xl lg:text-display leading-tight tracking-tighter">Start on Spark.<br />Scale as you connect.</h2>
                         <p className="text-text-secondary md:text-large">
-                            100% free daily text messaging & photo moments to start your journey.
+                            Daily text messaging & photo moments to start your journey.
                         </p>
                     </div>
 
@@ -560,8 +490,8 @@ export default function LandingPage() {
                         <h4 className="text-micro font-black uppercase tracking-[0.4em] text-text-primary underline decoration-accent-primary underline-offset-8">Platform</h4>
                         <ul className="space-y-4 text-body font-medium text-text-muted">
                             <li><Link href="/auth/login" className="hover:text-text-primary transition-colors">Get Started</Link></li>
-                            <li><a href="#phases" className="hover:text-text-primary transition-colors">Relationship Phases</a></li>
-                            <li><a href="#hardware" className="hover:text-text-primary transition-colors">Hardware Support</a></li>
+                            <li><a href="#how-it-works" className="hover:text-text-primary transition-colors">Relationship Phases</a></li>
+                            <li><Link href="/hardware" className="hover:text-text-primary transition-colors">Hardware Support</Link></li>
                             <li><Link href="/pricing" className="hover:text-text-primary transition-colors">Pricing</Link></li>
                             <li><Link href="/faq" className="hover:text-text-primary transition-colors">FAQ & Q&A</Link></li>
                         </ul>

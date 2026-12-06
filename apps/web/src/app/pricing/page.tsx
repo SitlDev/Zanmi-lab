@@ -115,7 +115,7 @@ export default function PricingPage() {
                         <div className="p-6 sm:p-10 rounded-[2rem] border bg-bg-secondary/40 border-border flex flex-col justify-between">
                             <div className="space-y-8">
                                 <div>
-                                    <p className="text-micro font-black uppercase tracking-[0.3em] mb-2 text-text-muted">100% Free Daily Access</p>
+                                    <p className="text-micro font-black uppercase tracking-[0.3em] mb-2 text-text-muted">Your starting plan</p>
                                     <h2 className="font-display text-3xl">Spark</h2>
                                 </div>
                                 <p className="text-6xl font-display">Free</p>

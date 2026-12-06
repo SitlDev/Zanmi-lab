@@ -19,7 +19,7 @@ html[data-lab-design="midnight-velvet"] {
     --color-accent-warm: #d4b062;
     --color-text-primary: rgba(252, 244, 236, 0.94);
     --color-text-secondary: rgba(252, 244, 236, 0.68);
-    --color-text-muted: rgba(252, 244, 236, 0.3);
+    --color-text-muted: rgba(252, 244, 236, 0.52);
     --color-partner-glow: rgba(200, 86, 106, 0.24);
     --font-display: 'Cormorant Garamond', 'Playfair Display', serif;
     --font-body: 'Inter', system-ui, sans-serif;
@@ -40,7 +40,7 @@ html[data-lab-design="morning-letter"] {
     --color-accent-warm: #b8865a;
     --color-text-primary: #2a211b;
     --color-text-secondary: #67584c;
-    --color-text-muted: rgba(42, 33, 27, 0.38);
+    --color-text-muted: rgba(42, 33, 27, 0.62);
     --color-success: #5a9e6e;
     --color-danger: #c26a5e;
     --color-partner-glow: rgba(111, 148, 131, 0.16);
@@ -64,7 +64,7 @@ html[data-lab-design="signal-glass"] {
     --color-accent-warm: #6fd3ff;
     --color-text-primary: rgba(244, 246, 255, 0.95);
     --color-text-secondary: rgba(244, 246, 255, 0.66);
-    --color-text-muted: rgba(244, 246, 255, 0.3);
+    --color-text-muted: rgba(244, 246, 255, 0.52);
     --color-partner-glow: rgba(139, 108, 255, 0.28);
     --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     --font-body: 'Inter', system-ui, sans-serif;
@@ -92,7 +92,7 @@ html[data-lab-design="the-roster"] {
     --color-accent-warm: #ffc56b;
     --color-text-primary: #f6f3f0;
     --color-text-secondary: rgba(246, 243, 240, 0.66);
-    --color-text-muted: rgba(246, 243, 240, 0.3);
+    --color-text-muted: rgba(246, 243, 240, 0.52);
     --color-partner-glow: rgba(255, 107, 87, 0.22);
     --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -112,7 +112,7 @@ html[data-lab-design="phase-journey"] {
     --color-accent-warm: #ffd59a;
     --color-text-primary: rgba(255, 244, 236, 0.95);
     --color-text-secondary: rgba(255, 244, 236, 0.66);
-    --color-text-muted: rgba(255, 244, 236, 0.3);
+    --color-text-muted: rgba(255, 244, 236, 0.52);
     --color-partner-glow: rgba(255, 158, 125, 0.22);
     --font-display: 'Instrument Serif', 'Georgia', serif;
     --font-body: 'Inter', system-ui, sans-serif;

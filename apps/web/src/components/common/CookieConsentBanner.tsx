@@ -42,9 +42,11 @@ export function CookieConsentBanner() {
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 50 }}
-                className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 p-5 rounded-[2rem] bg-bg-secondary/95 border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl text-text-primary space-y-4"
+                role="region"
+                aria-label="Cookie consent"
+                className="fixed bottom-0 left-0 right-0 md:bottom-4 md:left-auto md:right-6 md:max-w-md z-50 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5 rounded-t-2xl md:rounded-[2rem] bg-bg-elevated/95 border-t md:border border-white/15 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] md:shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl text-text-primary space-y-2.5 md:space-y-4"
             >
-                <div className="flex items-start justify-between gap-3">
+                <div className="hidden md:flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-accent-primary/20 border border-accent-primary/30 flex items-center justify-center text-accent-primary shrink-0">
                             <Cookie size={18} />
@@ -67,12 +69,17 @@ export function CookieConsentBanner() {
                     </button>
                 </div>
 
-                <p className="text-[11px] text-text-secondary leading-relaxed">
+                <p className="md:hidden text-xs text-text-secondary leading-snug">
+                    We use essential cookies to keep you signed in, and the Meta Pixel only if you accept. We never sell your data.{" "}
+                    <Link href="/privacy" className="underline underline-offset-2 hover:text-accent-primary">Privacy</Link>
+                </p>
+
+                <p className="hidden md:block text-[11px] text-text-secondary leading-relaxed">
                     Zanmi uses essential cookies to keep you signed in. If you accept, we also use the Meta Pixel to measure our ads. We do <strong className="text-white">not</strong> sell your data or share your conversations.
                 </p>
 
-                <div className="flex items-center justify-between gap-3 pt-1">
-                    <div className="flex items-center gap-3 text-[10px] text-text-muted font-bold uppercase tracking-wider">
+                <div className="flex items-center justify-end md:justify-between gap-2 md:gap-3 md:pt-1">
+                    <div className="hidden md:flex items-center gap-3 text-[10px] text-text-muted font-bold uppercase tracking-wider">
                         <Link href="/privacy" className="hover:text-accent-primary transition-colors">Privacy Policy</Link>
                         <span>•</span>
                         <Link href="/terms" className="hover:text-accent-primary transition-colors">Terms of Service</Link>

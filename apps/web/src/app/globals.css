@@ -43,7 +43,7 @@
         --color-accent-warm: #c9a84c;
         --color-text-primary: rgba(250, 246, 240, 0.9);
         --color-text-secondary: rgba(250, 246, 240, 0.7);
-        --color-text-muted: rgba(250, 246, 240, 0.18);
+        --color-text-muted: rgba(250, 246, 240, 0.52);
         --color-success: #7aaa7a;
         --color-warning: #c9a84c;
         --color-danger: #c4626a;
@@ -77,7 +77,7 @@
         --color-accent-warm: #b8956a;
         --color-text-primary: #2c2420;
         --color-text-secondary: #6b5d54;
-        --color-text-muted: rgba(44, 36, 32, 0.35);
+        --color-text-muted: rgba(44, 36, 32, 0.62);
         --color-success: #5a9e6e;
         --color-warning: #b8956a;
         --color-danger: #c47070;
@@ -98,7 +98,7 @@
         --color-accent-warm: #e85030;
         --color-text-primary: rgba(255, 248, 230, 0.92);
         --color-text-secondary: rgba(255, 248, 230, 0.5);
-        --color-text-muted: rgba(255, 248, 230, 0.22);
+        --color-text-muted: rgba(255, 248, 230, 0.52);
         --color-success: #70c080;
         --color-warning: #e8a030;
         --color-danger: #e85030;
@@ -144,7 +144,7 @@
         --color-accent-warm: #fbbf24;
         --color-text-primary: #ffffff;
         --color-text-secondary: rgba(255, 255, 255, 0.6);
-        --color-text-muted: rgba(255, 255, 255, 0.2);
+        --color-text-muted: rgba(255, 255, 255, 0.52);
         --color-partner-glow: rgba(147, 51, 234, 0.4);
     }
 
@@ -159,7 +159,7 @@
         --color-accent-warm: #8b5cf6;
         --color-text-primary: #ffffff;
         --color-text-secondary: rgba(255, 255, 255, 0.7);
-        --color-text-muted: rgba(255, 255, 255, 0.25);
+        --color-text-muted: rgba(255, 255, 255, 0.52);
         --color-partner-glow: rgba(16, 185, 129, 0.5);
     }
 
@@ -174,7 +174,7 @@
         --color-accent-warm: #fca5a5;
         --color-text-primary: #f8dbdb;
         --color-text-secondary: rgba(220, 38, 38, 0.7);
-        --color-text-muted: rgba(220, 38, 38, 0.3);
+        --color-text-muted: rgba(248, 160, 160, 0.6);
         --color-partner-glow: rgba(220, 38, 38, 0.6);
     }
 
@@ -189,7 +189,7 @@
         --color-accent-warm: #ffffff;
         --color-text-primary: #ffffff;
         --color-text-secondary: #bbbbbb;
-        --color-text-muted: #555555;
+        --color-text-muted: #8a8a8a;
         --color-partner-glow: rgba(255, 255, 255, 0.8);
     }
 
@@ -389,7 +389,7 @@
     }
 
     .text-micro {
-        @apply text-[0.7rem] uppercase tracking-[0.2em] font-bold opacity-50;
+        @apply text-[0.7rem] uppercase tracking-[0.2em] font-bold;
     }
 
     .partner-message {

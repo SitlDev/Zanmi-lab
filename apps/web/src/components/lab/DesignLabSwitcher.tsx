@@ -28,6 +28,16 @@ function apply(id: string) {
 export function DesignLabSwitcher() {
     const [design, setDesign] = useState<string>("current");
     const [open, setOpen] = useState(false);
+    const [compact, setCompact] = useState(false);
+
+    useEffect(() => {
+        if (!LAB_ENABLED) return;
+        const mq = window.matchMedia("(max-width: 767px)");
+        const update = () => setCompact(mq.matches);
+        update();
+        mq.addEventListener("change", update);
+        return () => mq.removeEventListener("change", update);
+    }, []);
 
     useEffect(() => {
         if (!LAB_ENABLED) return;
@@ -52,7 +62,13 @@ export function DesignLabSwitcher() {
     };
 
     return (
-        <div style={{ position: "fixed", bottom: 16, left: 16, zIndex: 2147483000, fontFamily: "system-ui, sans-serif" }}>
+        <div
+            style={
+                compact
+                    ? { position: "fixed", top: "45%", right: 8, zIndex: 2147483000, fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column", alignItems: "flex-end" }
+                    : { position: "fixed", bottom: 16, left: 16, zIndex: 2147483000, fontFamily: "system-ui, sans-serif" }
+            }
+        >
             {open && (
                 <div style={{ marginBottom: 8, background: "rgba(20,20,24,0.92)", backdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 14, padding: 8, minWidth: 210, boxShadow: "0 12px 40px rgba(0,0,0,0.5)" }}>
                     {LAB_DESIGNS.map((d) => (
@@ -68,10 +84,15 @@ export function DesignLabSwitcher() {
             )}
             <button
                 onClick={() => setOpen((o) => !o)}
-                aria-label="Design Lab"
-                style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(20,20,24,0.92)", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                aria-label={`Design Lab: ${LAB_DESIGNS.find((d) => d.id === design)?.label ?? "Current"}`}
+                aria-expanded={open}
+                style={
+                    compact
+                        ? { width: 36, height: 36, borderRadius: 999, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(20,20,24,0.92)", color: "#fff", fontSize: 16, cursor: "pointer", opacity: 0.85 }
+                        : { padding: "8px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(20,20,24,0.92)", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }
+                }
             >
-                🎨 Design Lab · {LAB_DESIGNS.find((d) => d.id === design)?.label ?? "Current"}
+                {compact ? "🎨" : <>🎨 Design Lab · {LAB_DESIGNS.find((d) => d.id === design)?.label ?? "Current"}</>}
             </button>
         </div>
     );

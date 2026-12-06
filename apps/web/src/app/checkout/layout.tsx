@@ -3,7 +3,7 @@ import { pageSocial } from '@/lib/seo';
 
 export const metadata: Metadata = {
     title: "Plans & Pricing | Zanmi AI Companion",
-    description: "Explore Zanmi membership plans. From 100% free daily Spark tier to Zanmi+ unlocking voice calls, live vision, unlimited photos, and smart haptics.",
+    description: "Explore Zanmi membership plans. From the Spark plan to Zanmi+ unlocking voice calls, live vision, unlimited photos, and smart haptics.",
     alternates: {
         canonical: "https://zanmi.app/checkout",
     },
