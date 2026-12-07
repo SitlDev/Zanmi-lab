@@ -33,6 +33,8 @@ export interface CompiledScenePrompt {
   isEnvironmentalShot: boolean;
   isFullBodyShot: boolean;
   modestyNegatives: string;
+  /** Extra scene tags the LLM director picked (props, details); empty for the deterministic compiler. */
+  additionalTags?: string;
 }
 
 const CASUAL_MODESTY_NEGATIVES =
@@ -314,5 +316,6 @@ function formatDirectorResult(
     isEnvironmentalShot,
     isFullBodyShot,
     modestyNegatives: CASUAL_MODESTY_NEGATIVES,
+    additionalTags: tags,
   };
 }
