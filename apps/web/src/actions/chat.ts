@@ -56,7 +56,7 @@ import { PartnerContext, generateSystemPrompt, buildCompactPersonaSections, reso
 import { isExplicitContent } from '@/lib/explicit-context';
 import { isShowWorkAsk, resolveWorkFocus, buildWorkFocusPrompt, showWorkDirective } from '@/lib/work-intent';
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
-import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel } from '@/lib/chat-prompt-budget';
+import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel, isPromptBudgetError, nextPromptBudget } from '@/lib/chat-prompt-budget';
 import { completeWithChatChain, looksLikeRefusal, parseJsonObject } from '@/lib/chat-completion';
 import { isExplicitTurnForRouting, isNormalChatModel, normalModelRefused, openRouterRequestExtras, pickOpenRouterChatModels } from '@/lib/chat-routing';
 import { DEEPINFRA_IMAGE_MODELS, VENICE_IMAGE_MODELS } from '@/lib/ai-model-registry';
@@ -892,6 +892,9 @@ async function generateChatResponseInner(
             is_intimate_tool_connected: Boolean(context.is_intimate_tool_connected && (isZanmiPlusForRouting || isAdminForRouting)),
             memories: context.memories || [],
             memory_summary: context.memory_summary || "",
+            // Rolling conversation summary (conversation_contexts micro + meta). The client always sent it, but it was
+            // never copied here, so the summary layer reached no chat prompt.
+            long_term_memory: typeof context.long_term_memory === 'string' ? context.long_term_memory.slice(0, 6000) : undefined,
             is_disagreement: context.is_disagreement || false,
             disagreement_trigger: context.disagreement_trigger,
             vulnerability_level: context.vulnerability_level || 5,
@@ -1545,6 +1548,7 @@ ${turnInstructions.text}
             modelId: string,
             providerLabel: string,
             parts: { olderHistorySummary: string; repetitionGuard: string; loreInjection: string; history: { role: string; content: string }[]; finalUserMessage: string },
+            budgetOverride?: number,
         ) => {
             compactPersonaSections = compactPersonaSections || buildCompactPersonaSections(fullContext);
             const sections: PromptSection[] = [
@@ -1567,7 +1571,7 @@ ${turnInstructions.text}
                 { key: 'conversation_lead', essential: leadMode === 'lead' && !!conversationLead, priority: 1, text: conversationLead },
                 { key: 'photo_explicitness', essential: isVisualIntent && (isZanmiPlusForRouting || isAdmin), priority: 1, text: (isZanmiPlusForRouting || isAdmin) ? photoExplicitnessDirective : '' },
             ];
-            const budgetTokens = promptBudgetForModel(modelId);
+            const budgetTokens = budgetOverride ?? promptBudgetForModel(modelId);
             const history = parts.history
                 .filter(m => m.role === 'user' || m.role === 'assistant')
                 .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
@@ -1996,14 +2000,17 @@ ${(isZanmiPlusForRouting || isAdmin)
                     console.log(`[Chat AI] ${providerName} ${isModelsLab ? '' : (explicitTurnForRouting ? '(explicit turn) ' : '(normal turn) ')}call — models: ${openRouterModels.join(' -> ')}`);
 
                     const openRouterErrors: string[] = [];
-                    for (const modelId of openRouterModels) {
+                    // A model whose larger prompt was refused for cost/size (OpenRouter 402) is retried at 16k, then 12k, then the global 6k budget.
+                    const modelQueue: { modelId: string; budget?: number }[] = openRouterModels.map(modelId => ({ modelId }));
+                    for (let qi = 0; qi < modelQueue.length; qi++) {
+                        const { modelId, budget: budgetOverride } = modelQueue[qi];
                         try {
                             // Per-model budget: ModelsLab uncensored-chat answers 400 "Invalid response format" past ~11k prompt tokens.
                             const fit = buildBudgetedMessages(modelId, providerName, {
                                 olderHistorySummary, repetitionGuard, loreInjection,
                                 history: sanitizedChatHistory,
                                 finalUserMessage: `${userMessage}${visualTailDirective}`,
-                            });
+                            }, budgetOverride);
                             if (fit.overBudget) {
                                 openRouterErrors.push(`${providerName} ${modelId} skipped: essentials ~${fit.estimatedTokens} tokens exceed budget`);
                                 continue;
@@ -2040,6 +2047,13 @@ ${(isZanmiPlusForRouting || isAdmin)
                                 const errMsg = `${providerName} ${modelId} HTTP ${response.status}: ${errTxt.slice(0, 500)}`;
                                 console.error(`[Chat AI] ${errMsg}`);
                                 openRouterErrors.push(errMsg);
+                                const triedBudget = budgetOverride ?? promptBudgetForModel(modelId);
+                                const smallerBudget = !isModelsLab && isPromptBudgetError(response.status, errTxt) ? nextPromptBudget(triedBudget) : null;
+                                if (smallerBudget !== null) {
+                                    console.warn(`[Chat AI] ${modelId} refused a ${triedBudget}-token budget — retrying at ${smallerBudget}`);
+                                    modelQueue.splice(qi + 1, 0, { modelId, budget: smallerBudget });
+                                    continue;
+                                }
                                 // 401 = key revoked: no other model on this provider can work, move on now.
                                 if (isAuthHttpError(response.status)) break;
                                 // 404/403 = model gone or forbidden — skip immediately, do not retry this ID

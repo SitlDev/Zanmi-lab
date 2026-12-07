@@ -14,6 +14,9 @@ import {
   estimateTokens,
   fitChatPrompt,
   getChatMaxPromptTokens,
+  getNormalModelPromptTokens,
+  isPromptBudgetError,
+  nextPromptBudget,
   promptBudgetForModel,
 } from '../chat-prompt-budget';
 import { assemblePromptBlocks, selectPromptBlockKeys } from '../prompt-blocks-defaults';
@@ -153,4 +156,45 @@ test('provider order unchanged and Euryale removed from defaults', () => {
 test('reply cap stays small (OpenRouter reserves max_tokens against the key credit)', async () => {
   const { CHAT_REPLY_MAX_TOKENS } = await import('../chat-prompt-budget');
   assert.ok(CHAT_REPLY_MAX_TOKENS >= 400 && CHAT_REPLY_MAX_TOKENS <= 800);
+});
+
+
+test('the normal-chat model (DeepSeek V3.2) gets a 32k budget; others keep the global budget', () => {
+  assert.equal(promptBudgetForModel('deepseek/deepseek-v3.2', {}), 32000);
+  assert.equal(promptBudgetForModel('deepseek/deepseek-v3.2', { CHAT_NORMAL_MAX_PROMPT_TOKENS: '12000' }), 12000);
+  assert.equal(promptBudgetForModel('deepseek/deepseek-v3.2', { CHAT_NORMAL_MAX_PROMPT_TOKENS: '999999' }), 32000);
+  assert.equal(getNormalModelPromptTokens({ CHAT_NORMAL_MAX_PROMPT_TOKENS: 'abc' }), 32000);
+  assert.equal(promptBudgetForModel('cognitivecomputations/dolphin-mistral-24b-venice-edition', {}), 6000);
+  // Normal model switched off: DeepSeek is just another model.
+  assert.equal(promptBudgetForModel('deepseek/deepseek-v3.2', { OPENROUTER_NORMAL_MODEL: 'off' }), 6000);
+});
+
+test('budget refusals are recognised so a smaller prompt can be retried', () => {
+  assert.equal(isPromptBudgetError(402, '{"error":{"message":"Prompt tokens limit exceeded: 15000 > 9000"}}'), true);
+  assert.equal(isPromptBudgetError(400, '{"error":{"code":"token_limit_exceeded"}}'), true);
+  assert.equal(isPromptBudgetError(400, 'invalid model'), false);
+  assert.equal(isPromptBudgetError(429, 'rate limited'), false);
+});
+
+test('with a 32k budget, memories and the companion\'s own details come before older messages', () => {
+  const ctx = longCtx();
+  const big = fitChatPrompt({ sections: chatSections(ctx, false), history: longHistory, finalUserMessage: 'Ari: hi', budgetTokens: 32000 });
+  const small = fitChatPrompt({ sections: chatSections(ctx, false), history: longHistory, finalUserMessage: 'Ari: hi', budgetTokens: 6000 });
+  assert.equal(big.overBudget, false);
+  assert.ok(big.estimatedTokens <= 32000);
+  const bigDroppedMemory = big.dropped.filter((d) => /^(memories|memories_older|memory_vault|life_story|user_facts|partner_facts|lifestyle)\b/.test(d));
+  assert.deepEqual(bigDroppedMemory, [], `memory sections kept at 32k: ${big.dropped.join(', ')}`);
+  assert.ok(big.historyKept >= small.historyKept, 'a bigger budget never keeps fewer messages');
+  assert.ok(big.historyKept >= 12, `32k keeps a long stretch of conversation (${big.historyKept})`);
+});
+
+test('a refused prompt cascades 32k -> 16k -> 12k -> 6k, then stops', () => {
+  const steps: number[] = [];
+  let b: number | null = promptBudgetForModel('deepseek/deepseek-v3.2', {});
+  while (b !== null) { steps.push(b); b = nextPromptBudget(b, {}); }
+  assert.deepEqual(steps, [32000, 16000, 12000, 6000]);
+  // Dolphin at the global budget never retries smaller.
+  assert.equal(nextPromptBudget(promptBudgetForModel('cognitivecomputations/dolphin-mistral-24b-venice-edition', {}), {}), null);
+  // A custom global budget above 12k still ends the cascade there.
+  assert.deepEqual([nextPromptBudget(16000, { CHAT_MAX_PROMPT_TOKENS: '14000' }), nextPromptBudget(14000, { CHAT_MAX_PROMPT_TOKENS: '14000' })], [14000, 12000]);
 });

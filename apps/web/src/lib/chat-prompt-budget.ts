@@ -12,6 +12,7 @@
  * memories, older history and background detail until the request fits.
  */
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
+import { isNormalChatModel } from './chat-routing';
 
 export type { PromptSection };
 
@@ -62,8 +63,45 @@ export function getChatMaxPromptTokens(env: Record<string, string | undefined> =
   return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
 }
 
-/** The prompt budget for one model: min(global budget, model cap). */
+/**
+ * Prompt budget for the normal-chat model (DeepSeek V3.2: 164k context, $0.26/M input).
+ * The 6k global budget exists because OpenRouter answered 402 for ~8–9k-token Dolphin prompts:
+ * OpenRouter checks each request's estimated cost (input tokens + max_tokens) against an in-flight
+ * budget that is a fraction of the account's credit balance. A 32k DeepSeek prompt costs ~$0.008,
+ * so it fits once the balance is a few dollars; if it does not, the caller retries the same model
+ * at 16k, then 12k, then the global budget (see isPromptBudgetError, nextPromptBudget). Override with CHAT_NORMAL_MAX_PROMPT_TOKENS.
+ */
+export const DEFAULT_NORMAL_MODEL_PROMPT_TOKENS = 32000;
+
+export function getNormalModelPromptTokens(env: Record<string, string | undefined> = process.env): number {
+  const raw = Number.parseInt((env.CHAT_NORMAL_MAX_PROMPT_TOKENS || '').trim(), 10);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_NORMAL_MODEL_PROMPT_TOKENS;
+  return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
+}
+
+/** True for an OpenRouter refusal caused by the prompt's size or cost, so a smaller prompt may pass. */
+export function isPromptBudgetError(status: number, body: string): boolean {
+  const b = (body || '').toLowerCase();
+  if (status === 402) return true;
+  return status === 400 && /token[_ ]limit|prompt tokens limit|context[_ ]length|too many tokens|maximum context/.test(b);
+}
+
+/** Fallback budgets, largest first, when the normal model's larger prompt is refused (Ari: 32k -> 16k -> 12k -> 6k). */
+export const NORMAL_MODEL_FALLBACK_PROMPT_TOKENS = [16000, 12000] as const;
+
+/**
+ * Next smaller budget to retry with after a budget refusal (OpenRouter 402 / token limit), or null.
+ * Cascade: the model's budget (32k) -> 16k -> 12k -> global budget (6k).
+ */
+export function nextPromptBudget(current: number, env: Record<string, string | undefined> = process.env): number | null {
+  const global = getChatMaxPromptTokens(env);
+  const smaller = [...NORMAL_MODEL_FALLBACK_PROMPT_TOKENS, global].filter((b) => b < current);
+  return smaller.length ? Math.max(...smaller) : null;
+}
+
+/** The prompt budget for one model: min(global budget, model cap); the normal-chat model gets its own larger budget. */
 export function promptBudgetForModel(model: string, env: Record<string, string | undefined> = process.env): number {
+  if (isNormalChatModel(model, env)) return getNormalModelPromptTokens(env);
   const global = getChatMaxPromptTokens(env);
   const id = (model || '').toLowerCase();
   const cap = MODEL_PROMPT_TOKEN_CAPS.find((c) => id.includes(c.match));
@@ -84,6 +122,13 @@ export interface FitChatPromptInput {
   maxHistory?: number;
   /** Each history message is clipped to this many chars (default 700). */
   maxHistoryMessageChars?: number;
+  /**
+   * Fill all memory/background sections (the companion's own details, long-term memories, facts)
+   * before growing history past `minHistory`. Default: on when the budget is 12k+ tokens, where older
+   * messages still fit afterwards; small budgets keep the old order so a few memories don't crowd out
+   * the recent conversation.
+   */
+  memoryFirst?: boolean;
 }
 
 export interface FitChatPromptResult {
@@ -114,6 +159,7 @@ export function fitChatPrompt(input: FitChatPromptInput): FitChatPromptResult {
     maxHistory = 24,
     maxHistoryMessageChars = 700,
   } = input;
+  const memoryFirst = input.memoryFirst ?? budgetTokens >= 12000;
 
   const hist = history
     .filter((m) => m && typeof m.content === 'string' && m.content.trim())
@@ -179,9 +225,14 @@ export function fitChatPrompt(input: FitChatPromptInput): FitChatPromptResult {
   if (!overBudget) {
     growHistory(minHistory);
     addOptional(1);
-    growHistory(12);
-    addOptional(2);
-    growHistory(maxHistory);
+    if (memoryFirst) {
+      addOptional(2);
+      growHistory(maxHistory);
+    } else {
+      growHistory(12);
+      addOptional(2);
+      growHistory(maxHistory);
+    }
   }
 
   const dropped: string[] = [];
