@@ -36,7 +36,7 @@ const PLUS_FEATURES = [
     'Custom Companion Backstory & Selfie Uploads',
     'SillyTavern Character Card Importer',
     'Smart Toy & Haptic Hardware Sync (LELO, Lovense)',
-    'Encrypted Zero-Knowledge Memory Vault',
+    'Expanded Long-Term Memory (500 Facts per Companion)',
 ];
 
 const FAQ = [
