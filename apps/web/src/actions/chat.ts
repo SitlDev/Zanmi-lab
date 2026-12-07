@@ -809,6 +809,20 @@ async function generateChatResponseInner(
 
         // Explicit text uncensored mode is restricted exclusively to Zanmi+ subscribers & Admins
         const useDolphin = adminDolphinEnabled || (isZanmiPlusForRouting && (contentIsExplicit || isAdminForRouting));
+        // Explicit classifier (lib/explicit-classifier): a second opinion for unlocked users when the word lists say
+        // "not explicit" but the turn reads romantic/physical or a scene was active a few turns back. Started now so it
+        // runs while the prompt is built; awaited where the OpenRouter models are picked. Errors keep the word-list answer.
+        const explicitClassifierPromise: Promise<'explicit' | 'normal' | null> = (async () => {
+            try {
+                const ec = await import('@/lib/explicit-classifier');
+                if (!ec.shouldAskExplicitClassifier({ unlocked: isZanmiPlusForRouting, keywordExplicit: contentIsExplicit || !!adminDolphinEnabled, messages })) return null;
+                const r = await ec.classifyExplicitTurn(messages);
+                console.log(`[Chat AI] Explicit classifier: ${r.label ?? 'no answer'} (${r.ms}ms${r.model ? `, ${r.model}` : ''}${r.reason ? `, ${r.reason}` : ''})`);
+                return r.label;
+            } catch {
+                return null;
+            }
+        })();
         const hasNovita = !!process.env.NOVITA_API_KEY;
         const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
         void hasNovita; void hasOpenRouter;
@@ -2003,12 +2017,14 @@ ${(isZanmiPlusForRouting || isAdmin)
 
                     // OpenRouter uncensored cascade (override via CHAT_MODELS_OPENROUTER / CHAT_MODELS_MODELSLAB)
                     // Normal turns: DeepSeek (OPENROUTER_NORMAL_MODEL) first, Dolphin chain as backup.
-                    // Explicit turns: uncensored chain unchanged (Dolphin first). See lib/chat-routing.ts.
+                    // Explicit turns (word lists, explicit photo ask, or the explicit classifier): uncensored chain,
+                    // Dolphin -> Cydonia -> UnslopNemo, 24k prompt budget. See lib/chat-routing.ts.
                     const explicitTurnForRouting = isExplicitTurnForRouting({
                         contentIsExplicit,
                         explicitPhotoAsk: isExplicitReq,
                         forceUncensored: !!adminDolphinEnabled,
                         recentMessages: messages,
+                        classifierLabel: await explicitClassifierPromise,
                     });
                     const openRouterModels = isModelsLab
                         ? getModelsLabChatModels()

@@ -13,6 +13,7 @@
  */
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
 import { isNormalChatModel } from './chat-routing';
+import { getOpenRouterChatModels } from './chat-models';
 
 export type { PromptSection };
 
@@ -38,8 +39,9 @@ const MAX_PROMPT_TOKENS = 32000;
  * small provider allowances. Matched case-insensitively on a substring of the model id.
  */
 export const MODEL_PROMPT_TOKEN_CAPS: ReadonlyArray<{ match: string; maxPromptTokens: number }> = [
-  // OpenRouter allowance ~4k prompt tokens on the current key.
-  { match: 'unslopnemo', maxPromptTokens: 3500 },
+  // Mistral-Nemo 12B finetune: answers well up to ~16k; the old 3.5k cap came from the key's credit
+  // allowance (OpenRouter 402), which the 402 cascade now handles.
+  { match: 'unslopnemo', maxPromptTokens: 12000 },
   // Novita L3 8B: 8k context; leave room for the 800-token reply.
   { match: 'stheno', maxPromptTokens: 6000 },
   // MythoMax L2 13B: 4k context.
@@ -79,6 +81,22 @@ export function getNormalModelPromptTokens(env: Record<string, string | undefine
   return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
 }
 
+/**
+ * Prompt budget for the uncensored OpenRouter models (Dolphin, Cydonia, UnslopNemo): the explicit-turn
+ * chain and the normal model's backups. Dolphin Venice Edition has a 128k window at $0.20/M input, so a
+ * 24k prompt costs about half a cent; the 6k cap only existed because of OpenRouter's in-flight credit
+ * check (402), and a 402 now retries the same model at 16k, 12k, then 6k (nextPromptBudget).
+ * 24k rather than DeepSeek's 32k: Mistral-Small-sized models lose track past ~24k and every extra
+ * token adds prefill time. Override with CHAT_EXPLICIT_MAX_PROMPT_TOKENS.
+ */
+export const DEFAULT_UNCENSORED_MODEL_PROMPT_TOKENS = 24000;
+
+export function getUncensoredModelPromptTokens(env: Record<string, string | undefined> = process.env): number {
+  const raw = Number.parseInt((env.CHAT_EXPLICIT_MAX_PROMPT_TOKENS || '').trim(), 10);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_UNCENSORED_MODEL_PROMPT_TOKENS;
+  return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
+}
+
 /** True for an OpenRouter refusal caused by the prompt's size or cost, so a smaller prompt may pass. */
 export function isPromptBudgetError(status: number, body: string): boolean {
   const b = (body || '').toLowerCase();
@@ -99,13 +117,22 @@ export function nextPromptBudget(current: number, env: Record<string, string | u
   return smaller.length ? Math.max(...smaller) : null;
 }
 
-/** The prompt budget for one model: min(global budget, model cap); the normal-chat model gets its own larger budget. */
+/**
+ * The prompt budget for one model:
+ *  - the normal-chat model (DeepSeek): CHAT_NORMAL_MAX_PROMPT_TOKENS (32k);
+ *  - the uncensored OpenRouter chain (CHAT_MODELS_OPENROUTER, Dolphin first): CHAT_EXPLICIT_MAX_PROMPT_TOKENS
+ *    (24k), lowered by the model's cap;
+ *  - everything else (ModelsLab, Novita): min(global budget, model cap).
+ */
 export function promptBudgetForModel(model: string, env: Record<string, string | undefined> = process.env): number {
   if (isNormalChatModel(model, env)) return getNormalModelPromptTokens(env);
-  const global = getChatMaxPromptTokens(env);
   const id = (model || '').toLowerCase();
   const cap = MODEL_PROMPT_TOKEN_CAPS.find((c) => id.includes(c.match));
-  return cap ? Math.min(global, cap.maxPromptTokens) : global;
+  const isUncensoredOpenRouter = getOpenRouterChatModels(env).some((m) => m.toLowerCase() === id);
+  const base = isUncensoredOpenRouter
+    ? Math.max(getUncensoredModelPromptTokens(env), getChatMaxPromptTokens(env))
+    : getChatMaxPromptTokens(env);
+  return cap ? Math.min(base, cap.maxPromptTokens) : base;
 }
 
 export interface FitChatPromptInput {

@@ -3,7 +3,7 @@
  *
  * - Normal (non-explicit) turns try a mainstream model first (DeepSeek V3.2 by default),
  *   then fall through to the usual uncensored chain (Dolphin → UnslopNemo → ModelsLab → …).
- * - Explicit turns keep the uncensored chain exactly as before (Dolphin first).
+ * - Explicit turns go to the uncensored chain (Dolphin → Cydonia → UnslopNemo), 24k prompt budget.
  *
  * Override the normal model with OPENROUTER_NORMAL_MODEL (set it to "off" to disable).
  */
@@ -99,14 +99,18 @@ const EXPLICIT_TAG = /\|\s*explicit\s*=\s*true/i;
  * - explicitPhotoAsk: this turn's explicit photo request (word list or "more explicit" follow-up)
  * - forceUncensored: admin "use_dolphin_mixtral" setting (always Dolphin first)
  * - a recent assistant reply carried " | explicit=true" (the model already judged the scene explicit)
+ * - classifierLabel === 'explicit': the explicit classifier (lib/explicit-classifier) read a euphemism or a
+ *   continuing scene the word lists missed. It can only turn explicit ON; 'normal' or null changes nothing.
  */
 export function isExplicitTurnForRouting(i: {
   contentIsExplicit: boolean;
   explicitPhotoAsk: boolean;
   forceUncensored: boolean;
   recentMessages?: { role: string; content: string }[];
+  classifierLabel?: 'explicit' | 'normal' | null;
 }): boolean {
   if (i.contentIsExplicit || i.explicitPhotoAsk || i.forceUncensored) return true;
+  if (i.classifierLabel === 'explicit') return true;
   return (i.recentMessages || [])
     .slice(-8)
     .some((m) => m.role === 'assistant' && EXPLICIT_TAG.test(m.content || ''));
