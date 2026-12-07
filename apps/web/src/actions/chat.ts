@@ -57,7 +57,8 @@ import { isExplicitContent } from '@/lib/explicit-context';
 import { requestLeadClause, requestLeadPrefix } from '@/lib/image-prompt-order';
 import { isShowWorkAsk, resolveWorkFocus, buildWorkFocusPrompt, showWorkDirective } from '@/lib/work-intent';
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
-import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel, isPromptBudgetError, nextPromptBudget } from '@/lib/chat-prompt-budget';
+import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel, isPromptBudgetError, nextPromptBudget, getNormalModelPromptTokens } from '@/lib/chat-prompt-budget';
+import { mergeOlderHistory, historyLimitForBudget, LONG_HISTORY_LIMIT, SHORT_HISTORY_LIMIT } from '@/lib/history-window';
 import { completeWithChatChain, looksLikeRefusal, parseJsonObject } from '@/lib/chat-completion';
 import { isExplicitTurnForRouting, isNormalChatModel, normalModelRefused, openRouterRequestExtras, pickOpenRouterChatModels } from '@/lib/chat-routing';
 import { DEEPINFRA_IMAGE_MODELS, VENICE_IMAGE_MODELS } from '@/lib/ai-model-registry';
@@ -958,11 +959,13 @@ async function generateChatResponseInner(
 
         // Conversation memory straight from the database each turn (lib/conversation-memory): the client's copy is
         // loaded once per page and goes stale as the server folds new messages into the summary.
+        let activeCompanionId: string | null = null;
         try {
             if (userForRouting?.id) {
                 const { resolveActivePartnerId } = await import('@/lib/active-companion');
                 const { loadConversationMemory } = await import('@/lib/conversation-memory');
                 const activePid = await resolveActivePartnerId(userForRouting.id);
+                activeCompanionId = activePid;
                 if (activePid) {
                     const userTurns = (messages || []).filter((m: any) => m?.role === 'user').slice(-2).map((m: any) => String(m.content || ''));
                     const { loadRelevantFacts } = await import('@/lib/memory-facts');
@@ -1612,7 +1615,7 @@ ${turnInstructions.text}
             const history = parts.history
                 .filter(m => m.role === 'user' || m.role === 'assistant')
                 .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
-            const fit = fitChatPrompt({ sections, history, finalUserMessage: parts.finalUserMessage, budgetTokens });
+            const fit = fitChatPrompt({ sections, history, finalUserMessage: parts.finalUserMessage, budgetTokens, maxHistory: historyLimitForBudget(budgetTokens) });
             console.log(`[Chat AI] ${providerLabel} ${modelId} prompt ~${fit.estimatedTokens}/${budgetTokens} tokens (est.), history ${fit.historyKept}/${history.length}${fit.dropped.length ? `, trimmed: ${fit.dropped.join(', ')}` : ''}${fit.overBudget ? ' — essentials exceed budget, skipping model' : ''}`);
             return fit;
         };
@@ -1965,8 +1968,30 @@ ${(isZanmiPlusForRouting || isAdmin)
 
                     const userMessage = messages[messages.length - 1].content;
 
-                    const RAW_HISTORY_LIMIT = 24; // Expanded from 12 to 24 for deep conversational continuity
-                    const allHistory = messages.slice(0, -1);
+                    // Large-budget models (DeepSeek, 32K) keep the last 80 messages word for word (lib/history-window); the
+                    // browser sends only ~30, so the rest comes from the database. Smaller budgets keep 24.
+                    const longWindow = !isModelsLab && getNormalModelPromptTokens() >= 16000;
+                    const RAW_HISTORY_LIMIT = longWindow ? LONG_HISTORY_LIMIT : SHORT_HISTORY_LIMIT;
+                    let allHistory = messages.slice(0, -1);
+                    if (longWindow && userForRouting?.id && activeCompanionId && allHistory.length < LONG_HISTORY_LIMIT) {
+                        try {
+                            const dbRows = await sql`
+                                SELECT role, content FROM messages
+                                WHERE user_id = ${userForRouting.id} AND partner_id = ${activeCompanionId}
+                                ORDER BY created_at DESC, id DESC
+                                LIMIT ${LONG_HISTORY_LIMIT + 40}
+                            ` as any[];
+                            const dbOldestFirst = dbRows.reverse().map((r: any) => ({ role: String(r.role), content: String(r.content || '') }));
+                            const before = allHistory.length;
+                            allHistory = mergeOlderHistory(dbOldestFirst, allHistory as any, {
+                                max: LONG_HISTORY_LIMIT,
+                                userPrefix: fullContext.user_name ? `${fullContext.user_name}: ` : undefined,
+                            }) as typeof allHistory;
+                            if (allHistory.length > before) console.log(`[Chat AI] History window: +${allHistory.length - before} older messages from the database (${allHistory.length} total)`);
+                        } catch (hErr: any) {
+                            console.warn('[Chat AI] Could not extend the history window:', hErr?.message);
+                        }
+                    }
                     let chatHistory = allHistory;
                     let olderHistorySummary = '';
 
