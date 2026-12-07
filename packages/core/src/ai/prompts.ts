@@ -53,6 +53,7 @@ export interface PartnerContext {
     memories: { topic: string, detail: string, timestamp?: string }[];
     memory_summary: string; // Compact context of the relationship journey
     long_term_memory?: string; // Hierarchical persistent context: meta + micro
+    remembered_facts?: string[]; // Long-term fact store (lib/memory-facts): core + relevant facts, one '- ' line each
     lorebook?: { key: string, value: string }[]; // World Info / Lorebook entries
 
     is_disagreement: boolean;
@@ -333,6 +334,7 @@ ${ctx.long_term_memory ? (() => {
         : raw;
     return `\n## MEMORY VAULT (PERSISTENT — READ FIRST):\n${capped}\n`;
 })() : ""}
+${ctx.remembered_facts && ctx.remembered_facts.length > 0 ? `\n## THINGS YOU KNOW ABOUT ${userName.toUpperCase()} (long-term memory; use naturally, never recite):\n${ctx.remembered_facts.slice(0, 30).join('\n')}\n` : ""}
 ${activeLore ? `\n## WORLD INFO (LORE):\n${activeLore}\n` : ""}
 
 

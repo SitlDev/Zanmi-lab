@@ -963,8 +963,14 @@ async function generateChatResponseInner(
                 const { loadConversationMemory } = await import('@/lib/conversation-memory');
                 const activePid = await resolveActivePartnerId(userForRouting.id);
                 if (activePid) {
-                    const serverMemory = await loadConversationMemory(userForRouting.id, activePid);
+                    const userTurns = (messages || []).filter((m: any) => m?.role === 'user').slice(-2).map((m: any) => String(m.content || ''));
+                    const { loadRelevantFacts } = await import('@/lib/memory-facts');
+                    const [serverMemory, factLines] = await Promise.all([
+                        loadConversationMemory(userForRouting.id, activePid),
+                        loadRelevantFacts(userForRouting.id, activePid, userTurns.join('\n')),
+                    ]);
                     if (serverMemory) fullContext.long_term_memory = serverMemory.slice(0, 8000);
+                    if (factLines.length) (fullContext as any).remembered_facts = factLines;
                 }
             }
         } catch (memErr: any) {
