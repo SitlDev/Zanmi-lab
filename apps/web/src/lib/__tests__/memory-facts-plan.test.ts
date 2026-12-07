@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    normalizeFactOps, identitySubject, cosine, keywordOverlap, selectFactsForTurn, factsToRetireForCap,
+    normalizeFactOps, identitySubject, cosine, keywordOverlap, selectFactsForTurn, factsToRetireForCap, selfFactsToRetire,
     discoveryRowToFact, formatFactLines, type StoredFact,
 } from '../memory-facts-plan';
 
@@ -69,16 +69,38 @@ test('core facts are always included; the rest are ranked by relevance', () => {
     assert.deepEqual(sel.relevant.map(f => f.id), ['jazz', 'trip']); // soccer is unrelated and minor
 });
 
-test('cap retires the least important, longest-unseen facts and never shared identity', () => {
+test('cap counts and retires only companion facts: least important, longest unseen first', () => {
     const active = [
         fact('a', { importance: 5 }),
         fact('b', { importance: 1, last_seen: '2026-01-01T00:00:00Z' }),
         fact('c', { importance: 1, last_seen: '2026-12-06T00:00:00Z' }),
         fact('d', { scope: 'user', importance: 1 }),
+        fact('s', { kind: 'companion_self', importance: 1 }),
     ];
-    assert.deepEqual(factsToRetireForCap(active, 4, 1, now), ['b']);
-    assert.deepEqual(factsToRetireForCap(active, 3, 1, now), ['b', 'c']);
+    assert.deepEqual(factsToRetireForCap(active, 3, 1, now), ['b']);
+    assert.deepEqual(factsToRetireForCap(active, 2, 1, now), ['b', 'c']);
     assert.deepEqual(factsToRetireForCap(active, 10, 1, now), []);
+});
+
+test("the companion's own statements are kept separately and capped on their own", () => {
+    const self = (id: string, last: string) => fact(id, { kind: 'companion_self', last_seen: last });
+    const facts = [
+        fact('job', { scope: 'user', kind: 'identity', importance: 4 }),
+        self('mural', '2026-12-06T00:00:00Z'),
+        self('old', '2026-06-01T00:00:00Z'),
+        self('zine', '2026-11-01T00:00:00Z'),
+    ];
+    const sel = selectFactsForTurn(facts, new Map([['zine', 0.9]]), { now });
+    assert.deepEqual(sel.self.map(f => f.id), ['zine', 'mural', 'old']); // the matching one first, then newest
+    assert.ok(!sel.relevant.some(f => f.kind === 'companion_self'));
+    assert.deepEqual(selfFactsToRetire(facts, 1, 3, now), ['old']);
+    assert.deepEqual(selfFactsToRetire(facts, 0, 3, now), []);
+});
+
+test('companion self facts are never shared or marked sensitive', () => {
+    const [op] = normalizeFactOps({ ops: [{ op: 'add', scope: 'user', kind: 'companion_self', subject: 'job', fact: 'Maya works at a bakery.', sensitive: true }] }, 0) as any[];
+    assert.equal(op.scope, 'relationship');
+    assert.equal(op.kind, 'companion_self');
 });
 
 test('discovery backfill skips market research and shares only job and city', () => {
