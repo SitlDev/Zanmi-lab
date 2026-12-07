@@ -54,6 +54,7 @@ import OpenAI from 'openai';
 // GoogleGenerativeAI is lazy-loaded inside the gemini branch to prevent module crash if package is missing
 import { PartnerContext, generateSystemPrompt, buildCompactPersonaSections, resolveCompanionLifestyleMatrix } from '@zanmi/core/ai';
 import { isExplicitContent } from '@/lib/explicit-context';
+import { requestLeadClause, requestLeadPrefix } from '@/lib/image-prompt-order';
 import { isShowWorkAsk, resolveWorkFocus, buildWorkFocusPrompt, showWorkDirective } from '@/lib/work-intent';
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
 import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel, isPromptBudgetError, nextPromptBudget } from '@/lib/chat-prompt-budget';
@@ -3680,7 +3681,8 @@ function buildCompanionImagePrompt(p: CompanionImagePromptParts): string {
 
     return p.isJointImage
         ? join([p.highPriorityScene, p.scenePrompt, p.jointPromptSupplement, p.directorAdditions, suffix, structure, refinement])
-        : join([p.highPriorityScene, p.companionAnchor, p.scenePrompt, p.directorAdditions, p.companionAnatomy, suffix, structure, refinement]);
+        // The scene (what was asked for) leads, then who it is: CLIP-based engines only read the first ~77 tokens.
+        : join([p.highPriorityScene, p.scenePrompt, p.companionAnchor, p.directorAdditions, p.companionAnatomy, suffix, structure, refinement]);
 }
 
 /** Every image engine generateCompanionImage can try ('gemini' only via the first-20 Gemini-first rule). */
@@ -3899,7 +3901,8 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
                 const sentences = said.split(/(?<=[.!?])\s+/).filter(x => x.replace(/[^\p{L}\s]/gu, '').trim().length > 20 && !isPhantomPhotoDelivery(x, context.userMessage || ''));
                 const now = sentences[0] || '';
                 const explicitFlag = /explicit=true/i.test(prompt) ? ' | explicit=true' : '';
-                prompt = `${now ? `candid photo of this moment: ${now.slice(0, 160)}` : 'candid photo of the current moment in the conversation'}, new setting, not the previous photo's scene${explicitFlag}`;
+                const asked = (context.userMessage || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+                prompt = `${now ? `candid photo of this moment: ${now.slice(0, 300)}` : 'candid photo of the current moment in the conversation'}${asked ? `, as they asked: ${asked}` : ''}, new setting, not the previous photo's scene${explicitFlag}`;
                 console.log('[Image AI] New photo copied the previous photo\'s scene — rebuilt from the current reply');
             }
         } catch (e: any) {
@@ -4738,11 +4741,33 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
     let directorResult: import('@/lib/prompt-director').CompiledScenePrompt | null = null;
     // Never run the lifestyle Prompt Director on an explicit user ask (including duo/friend NSFW).
     if (!isExplicitForZanmiPlus && !userAskedExplicitEarly && !isUserSoloRequested && !isObjectFocusShot) {
+        // The scene writer used to see only this turn; "the place we talked about" or "your new project" need the last
+        // few turns and the companion's own life.
+        let directorDialogue = '';
+        try {
+            const recentRows = await sql`
+                SELECT role, content FROM messages
+                WHERE user_id = ${authUser.id} AND ${companionScope(authUser.id)}
+                ORDER BY created_at DESC LIMIT 6
+            `;
+            const turns = (recentRows as any[]).reverse()
+                .map(r => `${r.role === 'assistant' ? 'Companion' : 'User'}: ${String(r.content || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240)}`)
+                .filter(t => t.length > 12);
+            const life = resolveCompanionLifestyleMatrix(context);
+            directorDialogue = [
+                ...turns,
+                userMsg ? `User (now): ${userMsg}` : '',
+                companionMsg ? `Companion (now): ${String(companionMsg).replace(/\[[^\]]*\]/g, ' ').trim().slice(0, 400)}` : '',
+                `Companion's ongoing project: ${life.sideProject}. Home city: ${context.residence || 'their city'}.`,
+            ].filter(Boolean).join('\n').slice(0, 2400);
+        } catch (ctxErr: any) {
+            console.warn('[Prompt Director] Could not load recent turns (continuing with this turn only):', ctxErr?.message);
+        }
         try {
             const { compileSceneWithPromptDirector, compileSceneDeterministic } = await import('@/lib/prompt-director');
             const directorInput = {
                 rawPrompt: prompt,
-                dialogueContext: `${userMsg || ''} ${companionMsg || ''}`.trim(),
+                dialogueContext: directorDialogue || `${userMsg || ''} ${companionMsg || ''}`.trim(),
                 userMessage: userMsg || '',
                 companionName: partnerDbRecord?.name || (context as any).partner_name || 'Companion',
                 companionAnchor: effectiveAvatarAnchor,
@@ -4778,8 +4803,12 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
             sceneHasWardrobe ? '' : directorResult.wardrobe,
             sceneHasSetting ? '' : directorResult.setting,
             directorResult.cameraAndLighting,
+            // Up to 6 extra scene tags the Director picked from the conversation (props, details).
+            (directorResult.additionalTags || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 6).join(', '),
           ].filter(Boolean).join(', ')
         : '';
+    // What the user asked for, short, so the SD-type engines can put it in their first ~77 tokens.
+    const imageRequestLead = requestLeadClause(isObjectFocusShot ? prompt : cleanPrompt);
     const rawFullPrompt = buildCompanionImagePrompt({
         isJointImage, isGroupPhoto, isObjectFocusShot, isUserSoloRequested,
         groupPhoto, companionGender: gender, companionNoun: genderNoun, userNoun: userGenderNoun,
@@ -5443,14 +5472,17 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
                                     : "(fully nude female, bare skin, all clothes removed:1.4), (completely exposed breasts, bare nipples:1.4), (visible anatomically correct female genitalia, vulva, labia:1.4), ";
                             }
                         }
-                        promptText = (genderPrefix + sdxlExplicitAnatomy + modelRetryAdultLead + raiseToModelAge(lockedAppearancePrefix) + sdxlAgeAnchor + sdxlRealisticPrefix + sceneText + `, ${dynamicStyleSuffix}`).slice(0, 1024);
+                        // Clothed photos: the request leads. Explicit photos keep the adult/age anchors first (safety).
+                        const sdxlRequestLead = isExplicitModelsLabRequest ? '' : requestLeadPrefix(imageRequestLead, 1.2);
+                        promptText = (sdxlRequestLead + genderPrefix + sdxlExplicitAnatomy + modelRetryAdultLead + raiseToModelAge(lockedAppearancePrefix) + sdxlAgeAnchor + sdxlRealisticPrefix + sceneText + `, ${dynamicStyleSuffix}`).slice(0, 1024);
                         const antiAnimeNegatives = "anime, cartoon, illustration, 3d render, drawing, painting, cgi, digital art, sketch, comic, manga, unrealistic, ";
                         const sdxlAgeNegatives = isExplicitModelsLabRequest ? explicitAgeNegatives : '';
                         negPromptText = `${framingNegatives}${sdxlAgeNegatives}${antiAnimeNegatives}${antiCensorshipNegatives}${genderNegatives}${explicitClothingNegatives}${UNIFIED_NEGATIVE_PROMPT}`.slice(0, 1024);
                     } else {
                         // SD1.5 fallback models
                         const photorealisticPrefix = "photorealistic, RAW photo, ultra detailed skin texture, 8k uhd, dslr, ";
-                        promptText = (genderPrefix + lockedAppearancePrefix + photorealisticPrefix + cleanBasePrompt + `, ${dynamicStyleSuffix}`).slice(0, 1024);
+                        const sd15RequestLead = isExplicitModelsLabRequest ? '' : requestLeadPrefix(imageRequestLead, 1.2);
+                        promptText = (sd15RequestLead + genderPrefix + lockedAppearancePrefix + photorealisticPrefix + cleanBasePrompt + `, ${dynamicStyleSuffix}`).slice(0, 1024);
                         negPromptText = `${framingNegatives}${antiCensorshipNegatives}${genderNegatives}${explicitClothingNegatives}${UNIFIED_NEGATIVE_PROMPT}`.slice(0, 1024);
                     }
 
@@ -5751,7 +5783,7 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
                         };
                     } else {
                         const sdxlPrefix = "photorealistic, RAW photo, ultra detailed skin texture, 8k uhd, dslr, ";
-                        promptText = ((isExplicitAgeAnchored ? explicitAgeAnchorWeighted(gender) : '') + sdxlPrefix + baseClean).slice(0, 1024);
+                        promptText = ((isExplicitAgeAnchored ? explicitAgeAnchorWeighted(gender) : requestLeadPrefix(imageRequestLead, 1.2)) + sdxlPrefix + baseClean).slice(0, 1024);
                         payload = {
                             prompt: promptText,
                             negative_prompt: negPromptText,
@@ -6400,12 +6432,14 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
                                 modelNegPrompt = `${ponyNegScores}${explicitClothingNegatives}${UNIFIED_NEGATIVE_PROMPT}`.slice(0, 1024);
                             } else if (modelConfig.isSDXL) {
                                 const sdxlQualityPrefix = "photorealistic, RAW photo, ultra detailed skin texture, detailed face, 8k uhd, dslr, high quality, cinematic lighting, ";
-                                modelPrompt = (sdxlQualityPrefix + baseClean).slice(0, 1024);
+                                const novitaLead = (isExplicitUserRequest || isNudeOrIntimate) ? '' : requestLeadPrefix(imageRequestLead, 1.2);
+                                modelPrompt = (novitaLead + sdxlQualityPrefix + baseClean).slice(0, 1024);
                                 const sdxlNeg = "cartoon, anime, 3d, render, illustration, drawing, painting, deformed, ugly, bad anatomy, bad proportions, ";
                                 modelNegPrompt = `${sdxlNeg}${explicitClothingNegatives}${UNIFIED_NEGATIVE_PROMPT}`.slice(0, 1024);
                             } else {
                                 const sd15QualityPrefix = "(masterpiece:1.2), (best quality:1.2), (photorealistic:1.3), ultra-detailed, highres, soft studio lighting, ";
-                                modelPrompt = (sd15QualityPrefix + baseClean).slice(0, 1024);
+                                const novitaSd15Lead = (isExplicitUserRequest || isNudeOrIntimate) ? '' : requestLeadPrefix(imageRequestLead, 1.2);
+                                modelPrompt = (novitaSd15Lead + sd15QualityPrefix + baseClean).slice(0, 1024);
                                 const sd15Neg = "(worst quality:1.4), (low quality:1.4), (normal quality:1.2), lowres, ";
                                 modelNegPrompt = `${sd15Neg}${explicitClothingNegatives}${UNIFIED_NEGATIVE_PROMPT}`.slice(0, 1024);
                             }
