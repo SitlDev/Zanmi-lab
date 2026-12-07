@@ -1981,7 +1981,13 @@ ${(isZanmiPlusForRouting || isAdmin)
                                 ORDER BY created_at DESC, id DESC
                                 LIMIT ${LONG_HISTORY_LIMIT + 40}
                             ` as any[];
-                            const dbOldestFirst = dbRows.reverse().map((r: any) => ({ role: String(r.role), content: String(r.content || '') }));
+                            let dbOldestFirst = dbRows.reverse().map((r: any) => ({ role: String(r.role), content: String(r.content || '') }));
+                            // Lab: the store app's history is masked (lib/store-safe), so mask the database rows the same way
+                            // before merging; otherwise older explicit messages would reach the prompt and the anchor would not match.
+                            if (storeSafe) {
+                                const { maskMessageForStore } = await import('@/lib/store-safe');
+                                dbOldestFirst = dbOldestFirst.map(m => maskMessageForStore(m));
+                            }
                             const before = allHistory.length;
                             allHistory = mergeOlderHistory(dbOldestFirst, allHistory as any, {
                                 max: LONG_HISTORY_LIMIT,
