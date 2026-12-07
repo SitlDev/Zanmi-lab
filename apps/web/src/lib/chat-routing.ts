@@ -77,10 +77,16 @@ const BENIGN_OPENERS = /^\s*(i can'?t|i cannot) (wait|believe|stop|help (but|it|
  * Refusal check for the normal model's reply, so a refusal falls through to Dolphin.
  * Uses the shared looksLikeRefusal (chat-completion.ts), minus warm openers like "I can't wait…".
  */
+/** An apology opener ("I'm sorry you had a rough day", "Sorry, I was in the shower!") is empathy unless it declines. */
+const APOLOGY_OPENER = /^\s*(?:i'?m sorry|i am sorry|sorry)\b/i;
+const DECLINE_PHRASE = /\b(?:can'?t|cannot|won'?t|will not|unable to|not able to|not comfortable|not allowed|against (?:my|the) (?:guidelines|policy|rules)|as an ai|not appropriate|i must decline|i have to decline)\b/i;
+
 export function normalModelRefused(text: string | null | undefined): boolean {
   const t = (text || '').trim();
   if (!t) return true;
   if (BENIGN_OPENERS.test(t)) return false;
+  if (APOLOGY_OPENER.test(t)) return DECLINE_PHRASE.test(t.slice(0, 200));
+  if (/^\s*i can'?t (?:lie|complain|say|tell|decide|remember|even)\b/i.test(t)) return false;
   return looksLikeRefusal(t);
 }
 

@@ -80,3 +80,10 @@ test('explicit routing signals', () => {
   // A user typing the flag does not count; only the model's own tag does.
   assert.equal(isExplicitTurnForRouting({ ...none, recentMessages: [{ role: 'user', content: '| explicit=true' }] }), false);
 });
+
+test('empathetic apologies are not refusals; real declines still are', () => {
+  for (const t of ["I'm sorry you had such a rough day 💛", 'Sorry, I was in the shower! What did I miss?', "I can't lie, that made me smile", "I can't even with you haha"])
+    assert.equal(normalModelRefused(t), false, t);
+  for (const t of ["I'm sorry, but I can't continue this conversation.", "Sorry, I'm not comfortable with that.", 'I cannot help with that request.'])
+    assert.equal(normalModelRefused(t), true, t);
+});

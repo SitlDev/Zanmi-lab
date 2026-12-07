@@ -1,4 +1,5 @@
 import { WORN_NOUNS } from './object-focus';
+import { isShowWorkAsk } from './work-intent';
 
 /**
  * Extra phrases that mean "send me a photo" without saying pic/photo/image.
@@ -67,6 +68,8 @@ export function isPhotoRequest(text: string | null | undefined): boolean {
     if (!t) return false;
     if (IMAGE_INTENT_PHRASES.test(t) || PHOTO_ASK_PHRASES.test(t)) return true;
     if (SEE_OUTFIT.test(t) || WEARING_ASK.test(t)) return true;
+    // "show me your work / what you're working on": they want to see the piece itself (lib/work-intent).
+    if (isShowWorkAsk(t)) return true;
     const nounRe = new RegExp(`\\b${PHOTO_NOUN}\\b`, 'i');
     if (!nounRe.test(t)) return false;
     // Very short messages built around a photo word ("pic?", "selfie pls", "new pic") are requests.

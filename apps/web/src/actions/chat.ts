@@ -52,7 +52,9 @@ import { resolveSelfieFraming, applySelfieFraming, stripSelfieDeviceWording, SEL
 import { varySelfieHands, stripDrinkProps, SELFIE_DRINK_NEGATIVE } from '@/lib/selfie-props';
 import OpenAI from 'openai';
 // GoogleGenerativeAI is lazy-loaded inside the gemini branch to prevent module crash if package is missing
-import { PartnerContext, generateSystemPrompt, buildCompactPersonaSections } from '@zanmi/core/ai';
+import { PartnerContext, generateSystemPrompt, buildCompactPersonaSections, resolveCompanionLifestyleMatrix } from '@zanmi/core/ai';
+import { isExplicitContent } from '@/lib/explicit-context';
+import { isShowWorkAsk, resolveWorkFocus, buildWorkFocusPrompt, showWorkDirective } from '@/lib/work-intent';
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
 import { CHAT_REPLY_MAX_TOKENS, fitChatPrompt, promptBudgetForModel } from '@/lib/chat-prompt-budget';
 import { completeWithChatChain, looksLikeRefusal, parseJsonObject } from '@/lib/chat-completion';
@@ -154,45 +156,7 @@ export interface ImageResponse {
 }
 
 
-// ── Advanced Explicit & Sensual Context Detector ──────────────────────────────
-// Multi-layered detection scanning explicit keywords, subtle euphemisms, BDSM/kink,
-// body anatomy, and contextual sensual patterns across recent conversation history.
-function isExplicitContent(messages: { role: string; content: string }[]): boolean {
-    // 1. Direct explicit sexual anatomy & acts (including slang and typos)
-    // Explicit wording comes from lib/explicit-intent (single source); 'hardcore' etc. are no longer counted on their own.
-    const EXPLICIT_DIRECT = { test: (t: string) => containsExplicitWording(t) };
-
-    // 2. Nudity, unclothed signals & intimate attire
-    // Intimate attire still counts here (conversation mood), on top of the shared nudity terms.
-    const NUDITY_SIGNAL = /\b(lingerie|thong|panties|bra)\b/i;
-
-    // 3. Subtle & Non-Obvious Erotic Euphemisms / Phrasing
-    const SUBTLE_EROTIC = /\b(suck me|ride me|inside me|in me|make love|going down|eat me out|cum inside|horny|wet and|erect|aroused|turned on|make you moan|moan for me|touch yourself|touch me there|take it|take me|feel you inside|slide inside|slipping inside|deep inside|push inside|spread your legs|open for me|between your legs|between my legs|edge me|edging|climax|come for me|make me come|make you come|so hard|so wet|throbbing|quivering|gushing|drenched|spank|straddle|grind|grinding|lap dance)\b/i;
-
-    // 4. Kink, BDSM & Roleplay Context
-    const KINK_BDSM = /\b(pin me|tie me|bound|handcuffs|blindfold|kinky|dirty talk|erotic roleplay|naughty|submissive|dominant|domme?|master|mistress|slave|whip|punish me)\b/i;
-
-    // 5. Contextual Combinations: Photo Requests for Body Parts or Sensual Actions
-    const PHOTO_BODY_COMBOS = /\b(send|show|take|give|share)\b.*\b(photo|pic|picture|selfie|snapshot|view)\b.*\b(body|chest|cleavage|legs|thighs|butt|ass|booty|hips|abs|skin|bed|sheets|shower|bath)\b/i;
-    
-    // 6. Contextual Combinations: Intimate Touch & Physical Positioning
-    const INTIMATE_CONTEXT = /\b(in|on|under)\b.*\b(bed|sheets|blanket|shower|bath|couch)\b.*\b(naked|undressed|touching|kissing|rubbing|holding|caressing|embracing)\b/i;
-
-    // Scan last 8 messages (covers recent escalation context without over-triggering on old topics)
-    const recentMessages = messages.slice(-8);
-
-    return recentMessages.some(m => {
-        const text = m.content;
-        return (
-            EXPLICIT_DIRECT.test(text) ||
-            NUDITY_SIGNAL.test(text) ||
-            SUBTLE_EROTIC.test(text) ||
-            KINK_BDSM.test(text) ||
-            PHOTO_BODY_COMBOS.test(text) ||
-            INTIMATE_CONTEXT.test(text)
-        );
-    });
-}
+// Explicit-context detection for text routing lives in lib/explicit-context (tested there).
 
 export interface DialogueSceneExtraction {
     highPriorityScenePrefix: string;
@@ -1455,6 +1419,9 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
 
         let isExplicitReq = EXPLICIT_IMAGE_KEYWORDS.test(cleanUserMessage);
         let isPhotoReq = isPhotoRequest(cleanUserMessage);
+        // "show me your work / what you're working on": the piece itself, not a selfie (lib/work-intent).
+        const isShowWorkReq = isShowWorkAsk(cleanUserMessage);
+        if (isShowWorkReq) isPhotoReq = true;
         const isVideoReq = VIDEO_KEYWORDS.test(cleanUserMessage);
         const isUserSoloAppearanceReq = USER_APPEARANCE_KEYWORDS.test(cleanUserMessage);
         if (isUserSoloAppearanceReq) {
@@ -1515,7 +1482,7 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
             }
         }
 
-        const visualTailDirective = (isVisualIntent
+        let visualTailDirective = (isVisualIntent
             ? (isUserSoloAppearanceReq
                 ? `\n\n[SYSTEM DIRECTIVE FOR THIS TURN: The user is asking what they look like or asking for a photo/portrait of themselves ("${cleanUserMessage.slice(0, 100)}"). Lovingly describe what they look like to you based on your visual memory (${fullContext.user_appearance || 'their handsome/beautiful features'}), and append an [IMAGE: solo portrait of the user partner, ${fullContext.user_appearance ? fullContext.user_appearance + ', ' : ''}photorealistic, 8k uhd] tag at the very end. The image tag MUST describe the USER partner, NOT yourself!]`
                 : (isVideoReq && isFreeUser && !isAdmin
@@ -1527,6 +1494,16 @@ ${lastPos ? `- Most Recent Intimate Position: ${lastPos}` : ''}
                   )
               )
             : '') + actionDirective;
+
+        if (isShowWorkReq && !isExplicitReq && !isUserSoloAppearanceReq && !(isVideoReq && isFreeUser && !isAdmin)) {
+            const workFocus = resolveWorkFocus(
+                recentAssistantMessages.map(m => m.content || '').reverse(),
+                resolveCompanionLifestyleMatrix(fullContext as any),
+            );
+            visualTailDirective = showWorkDirective(workFocus) + actionDirective;
+            imageReminder = '';
+            console.log(`[Chat AI] Show-your-work ask — sharing the piece itself: "${workFocus?.phrase || 'unknown'}"`);
+        }
 
         // Instruction blocks (keys in lib/prompt-blocks-defaults.ts, editable in Postgres prompt_blocks):
         // only the blocks this turn needs are sent.
@@ -1843,8 +1820,10 @@ ${(isZanmiPlusForRouting || isAdmin)
                             if (phrase.length > 5) phraseFreq[phrase] = (phraseFreq[phrase] || 0) + 1;
                         }
                     });
+                    // Words of the topic they are talking about right now are not repetition ("your work", "the zine").
+                    const topicText = (cleanUserMessage || '').toLowerCase();
                     const repeatedPhrases = Object.entries(phraseFreq)
-                        .filter(([, count]) => count >= 2)
+                        .filter(([phrase, count]) => count >= 2 && !phrase.split(/\s+/).some(w => w.length > 3 && topicText.includes(w)))
                         .map(([phrase]) => `"${phrase}"`)
                         .slice(0, 10);
 
@@ -1979,8 +1958,10 @@ ${(isZanmiPlusForRouting || isAdmin)
                             if (phrase.length > 5) phraseFreq[phrase] = (phraseFreq[phrase] || 0) + 1;
                         }
                     });
+                    // Words of the topic they are talking about right now are not repetition ("your work", "the zine").
+                    const topicText = (cleanUserMessage || '').toLowerCase();
                     const repeatedPhrases = Object.entries(phraseFreq)
-                        .filter(([, count]) => count >= 2)
+                        .filter(([phrase, count]) => count >= 2 && !phrase.split(/\s+/).some(w => w.length > 3 && topicText.includes(w)))
                         .map(([phrase]) => `"${phrase}"`)
                         .slice(0, 10);
 
@@ -3878,7 +3859,8 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
     // Resolved BEFORE the minor-safety screen (and the free-tier filters below) so every gate sees the final prompt.
     let objectFocus: ObjectFocus | null = null;
     const objectAskMsg = (context.userMessage || '').trim();
-    if (!isGroupPhoto && objectAskMsg && !context.isOnboardingAvatarPick && !context.isAppMadeCharacterSheet && looksLikeObjectAsk(objectAskMsg)) {
+    const workAsk = isShowWorkAsk(objectAskMsg);
+    if (!isGroupPhoto && objectAskMsg && !context.isOnboardingAvatarPick && !context.isAppMadeCharacterSheet && (workAsk || looksLikeObjectAsk(objectAskMsg))) {
         try {
             const recentAssistant: string[] = [];
             if (context.companionMessage) recentAssistant.push(context.companionMessage);
@@ -3891,8 +3873,13 @@ export async function generateCompanionImage(prompt: string, context: Partial<Pa
                 const c = String(r.content || '');
                 if (c && c !== context.companionMessage) recentAssistant.push(c);
             }
-            objectFocus = resolveObjectFocus(objectAskMsg, recentAssistant);
-            if (objectFocus) {
+            objectFocus = workAsk
+                ? resolveWorkFocus(recentAssistant, resolveCompanionLifestyleMatrix(context))
+                : resolveObjectFocus(objectAskMsg, recentAssistant);
+            if (objectFocus && workAsk) {
+                prompt = buildWorkFocusPrompt(objectFocus);
+                console.log(`[Image AI] Work focus (from ${objectFocus.source}): "${objectFocus.phrase}"`);
+            } else if (objectFocus) {
                 prompt = buildObjectFocusPrompt(prompt, objectFocus);
                 console.log(`[Image AI] Object focus (${objectFocus.mode}, from ${objectFocus.source}): "${objectFocus.phrase}"`);
             }

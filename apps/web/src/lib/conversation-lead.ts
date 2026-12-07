@@ -15,11 +15,17 @@ const SHY_RE = /\b(i'?m (?:so |kinda |a bit |a little )?(?:shy|nervous|awkward|b
 
 const words = (t: string) => (t.trim().match(/\S+/g) || []).length;
 
+/** Short messages that ask for something are direct, not shy. */
+const DIRECT_ASK_RE = /\?\s*$|^\s*(?:show|send|tell|what|whats|what's|how|why|when|where|who|can|could|will|would|do|did|are|is|let me|lemme|give|share|explain)\b/i;
+
 export function detectLeadMode(recentUserMessages: string[]): LeadMode {
     const msgs = recentUserMessages.map(m => (m || '').replace(/\[[^\]]*\]/g, ' ').trim()).filter(Boolean).slice(-4);
     if (!msgs.length) return 'curious';
     const last = msgs[msgs.length - 1];
-    if (SHY_RE.test(last) || msgs.slice(-2).some(m => SHY_RE.test(m))) return 'lead';
+    if (SHY_RE.test(last)) return 'lead';
+    // A short question or request ("show me your work", "what are you doing?") is not shyness: answer it.
+    if (DIRECT_ASK_RE.test(last) && !FILLER_RE.test(last)) return 'curious';
+    if (msgs.slice(-2).some(m => SHY_RE.test(m))) return 'lead';
     const lastThree = msgs.slice(-3);
     const shortOnes = lastThree.filter(m => words(m) <= 4 || FILLER_RE.test(m)).length;
     if (lastThree.length >= 2 && shortOnes === lastThree.length) return 'lead';
