@@ -6,8 +6,8 @@
  *   CHAT_MODELS_OPENROUTER=id1,id2,id3
  *   CHAT_MODELS_NOVITA=id1,id2
  *
- * Defaults verified against live OpenRouter / Novita model lists (Oct 2026).
- * Order: Dolphin (OpenRouter) → UnslopNemo (OpenRouter) → ModelsLab → Novita → Gemini (caller).
+ * Defaults verified against live OpenRouter / Novita model pages (Dec 2026).
+ * Order: Dolphin → Cydonia → UnslopNemo (OpenRouter) → ModelsLab → Novita → Gemini (caller).
  * Per-model prompt (input) token caps live in ./chat-prompt-budget.ts.
  */
 
@@ -15,14 +15,17 @@ export const DEFAULT_OPENROUTER_CHAT_MODELS = [
   // Primary — Venice-hosted Dolphin Venice Edition (uncensored)
   'cognitivecomputations/dolphin-mistral-24b-venice-edition',
   // (Sao10K Euryale 70B removed Oct 2026 — OpenRouter now returns 404 for it.)
-  // Backup — UnslopNemo 12B (uncensored Mistral-Nemo finetune), Parasail upstream.
-  // Small prompt allowance (~4k tokens); gets a trimmed budget in chat-prompt-budget.ts.
+  // (Hermes 4 70B: no OpenRouter provider since Oct 9 2026, so not used.)
+  // Backup — Cydonia 24B v4.1 (TheDrummer roleplay finetune of Mistral Small, same size class as
+  // Dolphin): 131k context, Parasail, $0.30/M in, $0.50/M out (OpenRouter page, Dec 7 2026).
+  'thedrummer/cydonia-24b-v4.1',
+  // Last OpenRouter backup — UnslopNemo 12B (uncensored Mistral-Nemo finetune), Parasail upstream.
+  // Smaller model; capped at 12k prompt tokens in chat-prompt-budget.ts.
   'thedrummer/unslopnemo-12b',
 ] as const;
 
 export const DEFAULT_NOVITA_CHAT_MODELS = [
-  // Stheno L3 8B — confirmed HTTP 200 on Novita (roleplay / low refusal)
-  'Sao10K/L3-8B-Stheno-v3.2',
+  // (Stheno L3 8B removed Dec 2026 — Novita answers 404 MODEL_NOT_FOUND for it on every call.)
   // MythoMax — classic RP; may 429 under load but is listed and reachable
   'gryphe/mythomax-l2-13b',
 ] as const;
@@ -42,8 +45,8 @@ function parseCommaList(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
-export function getOpenRouterChatModels(): string[] {
-  const fromEnv = parseCommaList(process.env.CHAT_MODELS_OPENROUTER);
+export function getOpenRouterChatModels(env: Record<string, string | undefined> = process.env): string[] {
+  const fromEnv = parseCommaList(env.CHAT_MODELS_OPENROUTER);
   return fromEnv.length > 0 ? fromEnv : [...DEFAULT_OPENROUTER_CHAT_MODELS];
 }
 

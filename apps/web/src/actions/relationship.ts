@@ -87,6 +87,12 @@ export async function saveChatMessage(message: {
             RETURNING id
         `;
 
+        if (message.role === 'assistant') {
+            // Fold messages that left the verbatim window into the running summary (lib/conversation-memory).
+            const { scheduleConversationMemoryUpdate } = await import('@/lib/conversation-memory');
+            scheduleConversationMemoryUpdate(user.id, partner.id);
+        }
+
         if (message.role === 'user') {
             Promise.resolve().then(async () => {
                 try {

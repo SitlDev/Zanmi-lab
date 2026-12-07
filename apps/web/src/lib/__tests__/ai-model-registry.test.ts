@@ -13,12 +13,13 @@ test('never exposes key values', () => {
   for (const v of Object.values(ENV)) assert.equal(out.includes(v), false);
 });
 
-test('text order matches the live chain: DeepSeek (normal chat), Dolphin, UnslopNemo, ModelsLab, Novita, Gemini', () => {
+test('text order matches the live chain: DeepSeek (normal chat), Dolphin, Cydonia, UnslopNemo, ModelsLab, Novita, Gemini', () => {
   const text = getAiModelRegistry(ENV).filter(r => r.group === 'Text (chat + helpers)' && r.order !== null).sort((a, b) => a.order! - b.order!);
   assert.equal(text[0].modelId, 'deepseek/deepseek-v3.2');
   assert.deepEqual(text[0].jobs, ['normal chat (non-explicit)']);
   assert.equal(text[1].modelId, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
-  assert.equal(text[2].modelId, 'thedrummer/unslopnemo-12b');
+  assert.equal(text[2].modelId, 'thedrummer/cydonia-24b-v4.1');
+  assert.equal(text[3].modelId, 'thedrummer/unslopnemo-12b');
   const providerSeq = [...new Set(text.map(r => r.provider))];
   assert.deepEqual(providerSeq, ['OpenRouter', 'ModelsLab', 'Novita', 'Google Gemini']);
   assert.deepEqual(getChainProviders(ENV), ['openrouter', 'modelslab', 'novita', 'gemini']);

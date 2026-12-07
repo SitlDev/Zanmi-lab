@@ -3,7 +3,7 @@
  *
  * - Normal (non-explicit) turns try a mainstream model first (DeepSeek V3.2 by default),
  *   then fall through to the usual uncensored chain (Dolphin → UnslopNemo → ModelsLab → …).
- * - Explicit turns keep the uncensored chain exactly as before (Dolphin first).
+ * - Explicit turns go to the uncensored chain (Dolphin → Cydonia → UnslopNemo), 24k prompt budget.
  *
  * Override the normal model with OPENROUTER_NORMAL_MODEL (set it to "off" to disable).
  */
@@ -77,10 +77,16 @@ const BENIGN_OPENERS = /^\s*(i can'?t|i cannot) (wait|believe|stop|help (but|it|
  * Refusal check for the normal model's reply, so a refusal falls through to Dolphin.
  * Uses the shared looksLikeRefusal (chat-completion.ts), minus warm openers like "I can't wait…".
  */
+/** An apology opener ("I'm sorry you had a rough day", "Sorry, I was in the shower!") is empathy unless it declines. */
+const APOLOGY_OPENER = /^\s*(?:i'?m sorry|i am sorry|sorry)\b/i;
+const DECLINE_PHRASE = /\b(?:can'?t|cannot|won'?t|will not|unable to|not able to|not comfortable|not allowed|against (?:my|the) (?:guidelines|policy|rules)|as an ai|not appropriate|i must decline|i have to decline)\b/i;
+
 export function normalModelRefused(text: string | null | undefined): boolean {
   const t = (text || '').trim();
   if (!t) return true;
   if (BENIGN_OPENERS.test(t)) return false;
+  if (APOLOGY_OPENER.test(t)) return DECLINE_PHRASE.test(t.slice(0, 200));
+  if (/^\s*i can'?t (?:lie|complain|say|tell|decide|remember|even)\b/i.test(t)) return false;
   return looksLikeRefusal(t);
 }
 
@@ -93,14 +99,18 @@ const EXPLICIT_TAG = /\|\s*explicit\s*=\s*true/i;
  * - explicitPhotoAsk: this turn's explicit photo request (word list or "more explicit" follow-up)
  * - forceUncensored: admin "use_dolphin_mixtral" setting (always Dolphin first)
  * - a recent assistant reply carried " | explicit=true" (the model already judged the scene explicit)
+ * - classifierLabel === 'explicit': the explicit classifier (lib/explicit-classifier) read a euphemism or a
+ *   continuing scene the word lists missed. It can only turn explicit ON; 'normal' or null changes nothing.
  */
 export function isExplicitTurnForRouting(i: {
   contentIsExplicit: boolean;
   explicitPhotoAsk: boolean;
   forceUncensored: boolean;
   recentMessages?: { role: string; content: string }[];
+  classifierLabel?: 'explicit' | 'normal' | null;
 }): boolean {
   if (i.contentIsExplicit || i.explicitPhotoAsk || i.forceUncensored) return true;
+  if (i.classifierLabel === 'explicit') return true;
   return (i.recentMessages || [])
     .slice(-8)
     .some((m) => m.role === 'assistant' && EXPLICIT_TAG.test(m.content || ''));

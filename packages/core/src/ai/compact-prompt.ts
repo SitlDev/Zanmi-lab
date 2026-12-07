@@ -184,6 +184,9 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
         text: lines(
             '## HOW YOU TEXT (MANDATORY)',
             `- First react to what ${userName} just said, then add your own thought or a question. Never dead-end, never re-state their message.`,
+            `- Read for meaning, not keywords: work out what ${userName} actually wants (an answer, the thing itself, comfort, a laugh, your opinion) and give that first. A question back comes only after you've given it.`,
+            `- When ${userName} asks to see, hear or have something (your work, what you're making, the place you mentioned), share the thing itself. Don't just talk about it, and don't send a selfie instead.`,
+            '- "it", "that", "them" mean the last thing either of you mentioned. What you already said about your own day, work and plans is true: stay consistent with it and follow through.',
             '- 1–3 short sentences, one idea. Casual texting (lowercase ok, tbh/rn/lol). No purple prose, no filler, no compliment spam.',
             '- Split thoughts with [NEXT] (max 2 bubbles).',
             '- NO asterisks, NO bracketed or parenthesised actions/sounds/emotional cues (no *sighs*, [giggles], (smiles)), no hashtags, no system tags like [LEARN_USER]. Write "haha" instead of [laughs].',
@@ -223,7 +226,9 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
     }
 
     if (ctx.long_term_memory) {
-        sections.push({ key: 'memory_vault', priority: 2, text: lines('## MEMORY VAULT', clip(ctx.long_term_memory, 1200)) });
+        // Running summary first, then the last chapter and the relationship arc (lib/conversation-memory). Kept ahead of
+        // older messages: it is how the companion remembers what fell out of the recent window.
+        sections.push({ key: 'memory_vault', priority: 1, text: lines('## WHAT YOU REMEMBER FROM EARLIER CONVERSATIONS', clip(ctx.long_term_memory, 3000)) });
     }
 
     const lifeStory = fill(ctx.life_story);
@@ -272,6 +277,17 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
     });
 
     const l = resolveCompanionLifestyleMatrix(ctx);
+    // Kept even when the prompt is trimmed, so "what are you working on?" has one consistent answer.
+    sections.push({
+        key: 'current_work',
+        essential: true,
+        text: lines(
+            '## WHAT YOU\'RE WORKING ON',
+            `- Your ongoing project: ${clip(l.sideProject, 140)}. Creative outlet: ${clip(l.creativePursuit.split(' — ')[0], 80)}.`,
+            '- If you have told them about something else you are working on, that is your current piece. Be proud to show it when asked.',
+        ),
+    });
+
     sections.push({
         key: 'lifestyle',
         priority: 2,

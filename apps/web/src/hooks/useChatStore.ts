@@ -10,7 +10,6 @@ import { canBranch, captureLive, lastUserIndex, tailText, type ReplyBranch } fro
 
 /** Last partnerData passed to sendMessage, reused when a reply is regenerated. */
 let lastPartnerData: any = null;
-import { updateMicroContext, lockMacroAndUpdateMeta } from '@/actions/memory';
 import { buildTimeContext, detectUserTimezone, getTimezoneFromLocation } from '@/utils/timeContext';
 import { sanitizeMediaUrl } from '@/lib/utils/media';
 import { isPhotoRequest, isPhantomPhotoDelivery } from '@/lib/image-intent';
@@ -45,13 +44,6 @@ function freePhotoUiMeta(imgRes: any, userText?: string): Record<string, any> {
     }
     return meta;
 }
-
-const MICRO_UPDATE_EVERY = 5;
-const MACRO_LOCK_AT = 200;
-
-// ── Session Exchange Counter ──────────────────────────────────────────────────
-// Tracks conversational turns in current session to regularly update micro-context
-let sessionExchangeCount = 0;
 
 // ── Pre-fire image result cache ────────────────────────────────────────────────
 // Image generation fires immediately (before the typing delay), but the message
@@ -1549,32 +1541,8 @@ export const useChatStore = create<ChatState>()(
                         }
 
                         // ── Hierarchical Memory System ───────────────────────────
-                        sessionExchangeCount++;
-
-                        // Every 5 partner exchanges: revise micro context
-                        if (sessionExchangeCount > 0 && sessionExchangeCount % MICRO_UPDATE_EVERY === 0) {
-                            const recent = get().messages
-                                .filter(m => !m.metadata?.isGreeting)
-                                .slice(-MICRO_UPDATE_EVERY * 2)
-                                .map(m => ({ role: m.role, content: m.content }));
-                            if (recent.length >= 2) {
-                                console.log('[Memory] Triggering micro context update at session exchange:', sessionExchangeCount);
-                                updateMicroContext(
-                                    recent,
-                                    ctx.name || 'Partner',
-                                    ctx.user_name || 'User'
-                                ).catch(e => console.warn('[Memory] Micro update failed:', e));
-                            }
-                        }
-
-                        // Every 200 messages in total relationship history: lock macro + synthesize meta
-                        const lifetimeMsgCount = useRelationshipStore.getState().totalMessagesCount || get().messages.length;
-                        if (lifetimeMsgCount > 0 && lifetimeMsgCount % MACRO_LOCK_AT === 0) {
-                            lockMacroAndUpdateMeta(
-                                ctx.name || 'Partner',
-                                ctx.user_name || 'User'
-                            ).catch(e => console.warn('[Memory] Macro lock failed:', e));
-                        }
+                        // The running summary, chapters and relationship arc are now written on the server after each
+                        // saved reply (lib/conversation-memory), so they also update during voice calls and with the tab closed.
 
                         // ONE-TIME VISUAL DNA ANALYSIS (If missing)
                         if (!useRelationshipStore.getState().physicalDescription && partnerData.avatarId) {

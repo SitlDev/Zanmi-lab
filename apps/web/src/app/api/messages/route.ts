@@ -31,6 +31,11 @@ export async function POST(req: Request) {
             RETURNING id
         `;
 
+        if (role === 'assistant') {
+            const { scheduleConversationMemoryUpdate } = await import('@/lib/conversation-memory');
+            scheduleConversationMemoryUpdate(user.id, partner.id);
+        }
+
         return NextResponse.json({
             success: true,
             id: result[0]?.id,
