@@ -16,8 +16,8 @@
 import { sql as defaultSql } from './db';
 import { completeWithChatChain, parseJsonObject } from './chat-completion';
 import {
-    normalizeFactOps, selectFactsForTurn, factsToRetireForCap, discoveryRowToFact, formatFactLines, cosine, keywordOverlap,
-    PAID_FACT_CAP, type StoredFact,
+    normalizeFactOps, selectFactsForTurn, factsToRetireForCap, selfFactsToRetire, discoveryRowToFact, formatFactLines, formatSelfLines,
+    cosine, keywordOverlap, PAID_FACT_CAP, SELF_FACT_KEEP, type StoredFact,
 } from './memory-facts-plan';
 
 type SqlLike = typeof defaultSql;
@@ -222,16 +222,17 @@ export async function backfillFromDiscovery(userId: string, partnerId: string, d
 }
 
 /**
- * Prompt lines for this turn: core facts plus the facts most relevant to `queryText` (the latest messages).
- * Never throws; returns [] when there is nothing to add.
+ * Prompt lines for this turn: core facts plus the facts most relevant to `queryText` (the latest messages), and
+ * separately what the companion has said about its own life. Never throws.
  */
-export async function loadRelevantFacts(userId: string, partnerId: string, queryText: string, db: SqlLike = defaultSql): Promise<string[]> {
+export async function loadMemoryForTurn(userId: string, partnerId: string, queryText: string, db: SqlLike = defaultSql): Promise<{ facts: string[]; self: string[] }> {
+    const empty = { facts: [] as string[], self: [] as string[] };
     try {
-        if (!(await ensureMemoryFactsTable(db))) return [];
+        if (!(await ensureMemoryFactsTable(db))) return empty;
         // Never on the reply's critical path: the first turn still has the old discovery memories from the client.
         void backfillFromDiscovery(userId, partnerId, db);
         const facts = await loadActiveFacts(userId, partnerId, db);
-        if (!facts.length) return [];
+        if (!facts.length) return empty;
 
         const similarity = new Map<string, number>();
         const query = queryText.trim().slice(0, 1500);
@@ -244,11 +245,16 @@ export async function loadRelevantFacts(userId: string, partnerId: string, query
         }
         // Embedding similarities sit in a narrower band than keyword overlap; only clearly related facts pass.
         const sel = selectFactsForTurn(facts, similarity, { minRelevance: qEmb ? 0.3 : 0.2 });
-        return formatFactLines(sel);
+        return { facts: formatFactLines(sel), self: formatSelfLines(sel.self) };
     } catch (e: any) {
         console.warn('[Facts] Could not load facts:', e?.message);
-        return [];
+        return empty;
     }
+}
+
+/** Facts about the user only (kept for callers that don't use the companion's self-memory). */
+export async function loadRelevantFacts(userId: string, partnerId: string, queryText: string, db: SqlLike = defaultSql): Promise<string[]> {
+    return (await loadMemoryForTurn(userId, partnerId, queryText, db)).facts;
 }
 
 // ── Writes ────────────────────────────────────────────────────────────────────────────────
@@ -307,13 +313,14 @@ export async function extractAndStoreFacts(
 From the latest messages, record lasting facts worth remembering weeks from now: people in ${names.userName}'s life and their names,
 ${names.userName}'s job, city, plans and dates, likes and dislikes, important events, boundaries, pet names, and promises or plans made together.
 Rules:
-- Only what ${names.userName} actually said about themselves, or what the two agreed. Not guesses, not ${names.partnerName}'s own lines, not small talk or passing moods.
+- Facts about ${names.userName}: only what ${names.userName} actually said, or what the two agreed. Not guesses, not small talk or passing moods.
+- Also record what ${names.partnerName} said about ${names.partnerName}'s OWN life that must stay consistent later: a project being worked on and how far along it is, plans, opinions, things about the day, promises made. Use kind "companion_self" and name ${names.partnerName} ("${names.partnerName} is painting a mural for a cafe and is halfway done."). Skip flirting, feelings of the moment and anything only role-played.
 - Health or other sensitive matters only when ${names.userName} stated them plainly; mark them "sensitive": true.
 - One short third-person sentence per fact, naming ${names.userName} ("${names.userName}'s sister is called Maya.").
 - If a known fact is now wrong or changed, "update" it by its number. If it is no longer true, "retire" it. If it was mentioned again, mark it "seen".
 - Never add something already known. Most turns have nothing new: return {"ops": []}.
 - "scope": "user" only for ${names.userName}'s own name, job or city; everything else "relationship".
-Return only JSON: {"ops":[{"op":"add","scope":"relationship","kind":"person|preference|event|plan|place|boundary|relationship|identity|other","subject":"few words","fact":"...","importance":1-5,"sensitive":false},{"op":"update","ref":3,"fact":"...","importance":4},{"op":"retire","ref":5},{"op":"seen","ref":2}]}`;
+Return only JSON: {"ops":[{"op":"add","scope":"relationship","kind":"person|preference|event|plan|place|boundary|relationship|identity|companion_self|other","subject":"few words","fact":"...","importance":1-5,"sensitive":false},{"op":"update","ref":3,"fact":"...","importance":4},{"op":"retire","ref":5},{"op":"seen","ref":2}]}`;
 
     const res = await completeWithChatChain({
         system,
@@ -364,8 +371,12 @@ Return only JSON: {"ops":[{"op":"add","scope":"relationship","kind":"person|pref
         const cap = await factCapFor(userId, db);
         const current = await loadActiveFacts(userId, partnerId, db);
         const relationshipFacts = current.filter(f => f.scope !== 'user');
-        const newRelationship = adds.filter(a => a.op === 'add' && a.scope === 'relationship').length;
-        const retireIds = factsToRetireForCap(relationshipFacts, cap, newRelationship);
+        const newRelationship = adds.filter(a => a.op === 'add' && a.scope === 'relationship' && a.kind !== 'companion_self').length;
+        const newSelf = adds.filter(a => a.op === 'add' && a.kind === 'companion_self').length;
+        const retireIds = [
+            ...factsToRetireForCap(relationshipFacts, cap, newRelationship),
+            ...selfFactsToRetire(current, newSelf, SELF_FACT_KEEP),
+        ];
         for (const id of retireIds) {
             await db`UPDATE memory_facts SET retired_at = now() WHERE id = ${id} AND retired_at IS NULL`;
             retired++;
