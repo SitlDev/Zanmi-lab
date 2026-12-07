@@ -70,14 +70,7 @@ export async function updateConversationMemory(
     if (running.has(partnerId)) return null;
     running.add(partnerId);
     try {
-        let partnerName = names.partnerName || '';
-        let userName = names.userName || '';
-        if (!partnerName || !userName) {
-            const [p] = await db`SELECT name FROM partners WHERE id = ${partnerId} LIMIT 1` as any[];
-            const [u] = await db`SELECT name FROM users WHERE id = ${userId} LIMIT 1` as any[];
-            partnerName = partnerName || p?.name || 'the companion';
-            userName = userName || u?.name || 'the user';
-        }
+        const { partnerName, userName } = await resolveNames(userId, partnerId, names, db);
 
         const [countRow] = await db`SELECT COUNT(*)::int AS c FROM messages WHERE user_id = ${userId} AND partner_id = ${partnerId}` as any[];
         const total = Number(countRow?.c || 0);
@@ -192,9 +185,39 @@ dates, plans, preferences, boundaries) and the emotional turning points. Third p
     return true;
 }
 
-/** Fire-and-forget hook for the places that save a companion reply. */
+const pendingUpdates = new Map<string, ReturnType<typeof setTimeout>>();
+/** Wait this long after the last saved bubble, so a reply sent as several bubbles triggers one run. */
+export const MEMORY_UPDATE_DEBOUNCE_MS = 6000;
+
+/**
+ * Fire-and-forget hook for the places that save a companion reply: updates the conversation summary, then the fact
+ * store (lib/memory-facts). Debounced per companion.
+ */
 export function scheduleConversationMemoryUpdate(userId: string, partnerId: string, names?: { partnerName?: string; userName?: string }): void {
-    Promise.resolve()
-        .then(() => updateConversationMemory(userId, partnerId, names))
-        .catch((e) => console.warn('[Memory] Scheduled update failed:', e?.message));
+    const key = `${userId}:${partnerId}`;
+    const existing = pendingUpdates.get(key);
+    if (existing) clearTimeout(existing);
+    const timer = setTimeout(() => {
+        pendingUpdates.delete(key);
+        (async () => {
+            const resolved = await resolveNames(userId, partnerId, names);
+            await updateConversationMemory(userId, partnerId, resolved);
+            const { extractAndStoreFacts } = await import('./memory-facts');
+            await extractAndStoreFacts(userId, partnerId, resolved);
+        })().catch((e) => console.warn('[Memory] Scheduled update failed:', e?.message));
+    }, MEMORY_UPDATE_DEBOUNCE_MS);
+    (timer as any).unref?.();
+    pendingUpdates.set(key, timer);
+}
+
+async function resolveNames(userId: string, partnerId: string, names: { partnerName?: string; userName?: string } = {}, db: SqlLike = defaultSql) {
+    let partnerName = names.partnerName || '';
+    let userName = names.userName || '';
+    if (!partnerName || !userName) {
+        const [p] = await db`SELECT name FROM partners WHERE id = ${partnerId} LIMIT 1` as any[];
+        const [u] = await db`SELECT name FROM users WHERE id = ${userId} LIMIT 1` as any[];
+        partnerName = partnerName || p?.name || 'the companion';
+        userName = userName || u?.name || 'the user';
+    }
+    return { partnerName, userName };
 }

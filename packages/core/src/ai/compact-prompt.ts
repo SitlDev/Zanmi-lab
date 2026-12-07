@@ -231,6 +231,12 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
         sections.push({ key: 'memory_vault', priority: 1, text: lines('## WHAT YOU REMEMBER FROM EARLIER CONVERSATIONS', clip(ctx.long_term_memory, 3000)) });
     }
 
+    const rememberedFacts = (ctx.remembered_facts || []).map((l) => clip(l, 260)).slice(0, 30);
+    if (rememberedFacts.length > 0) {
+        // Chosen per turn (core facts + the ones relevant to what was just said); trimmed after older messages.
+        sections.push({ key: 'remembered_facts', priority: 1, text: `## THINGS YOU KNOW ABOUT ${userName.toUpperCase()} (long-term memory; use naturally, never recite)`, items: rememberedFacts });
+    }
+
     const lifeStory = fill(ctx.life_story);
     const family = fill(ctx.family_history);
     if (lifeStory || family || ctx.family_setup || ctx.family_dynamic) {

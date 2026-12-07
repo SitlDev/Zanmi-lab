@@ -4,16 +4,16 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAgeVerification } from '../../hooks/useAgeVerification';
 import { MIN_USER_AGE } from '@/lib/age-policy';
-import { ShieldCheck, Check, Calendar, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Check, Calendar, AlertCircle, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
 export const AgeGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { isVerified, isLoaded } = useAgeVerification();
     const [localChecking, setLocalChecking] = useState(true);
     const [confirmed, setConfirmed] = useState(false);
-    const [birthMonth, setBirthMonth] = useState('01');
-    const [birthDay, setBirthDay] = useState('01');
-    const [birthYear, setBirthYear] = useState('2000');
+    const [birthMonth, setBirthMonth] = useState('');
+    const [birthDay, setBirthDay] = useState('');
+    const [birthYear, setBirthYear] = useState('');
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -57,22 +57,31 @@ export const AgeGate: React.FC<{ children: React.ReactNode }> = ({ children }) =
     const currentYear = new Date().getFullYear();
     const years = Array.from({ length: 90 }, (_, i) => (currentYear - MIN_USER_AGE - i).toString());
     const months = [
-        { val: '01', label: 'January' },
-        { val: '02', label: 'February' },
-        { val: '03', label: 'March' },
-        { val: '04', label: 'April' },
+        { val: '01', label: 'Jan' },
+        { val: '02', label: 'Feb' },
+        { val: '03', label: 'Mar' },
+        { val: '04', label: 'Apr' },
         { val: '05', label: 'May' },
-        { val: '06', label: 'June' },
-        { val: '07', label: 'July' },
-        { val: '08', label: 'August' },
-        { val: '09', label: 'September' },
-        { val: '10', label: 'October' },
-        { val: '11', label: 'November' },
-        { val: '12', label: 'December' },
+        { val: '06', label: 'Jun' },
+        { val: '07', label: 'Jul' },
+        { val: '08', label: 'Aug' },
+        { val: '09', label: 'Sep' },
+        { val: '10', label: 'Oct' },
+        { val: '11', label: 'Nov' },
+        { val: '12', label: 'Dec' },
     ];
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, '0'));
 
+    // Opaque dark box, dark native control and 16px text so the values are
+    // readable before tapping on mobile (and iOS doesn't zoom on focus).
+    const selectClass = (value: string) =>
+        `w-full min-w-0 appearance-none bg-[#1c1417] [color-scheme:dark] border border-white/15 rounded-xl pl-3 pr-7 py-3 text-base focus:outline-none focus:border-accent-primary/50 ${value ? 'text-white' : 'text-white/50'}`;
+
     const handleEnter = async () => {
+        if (!birthMonth || !birthDay || !birthYear) {
+            setError('Please pick your month, day and year of birth.');
+            return;
+        }
         if (!confirmed) {
             setError('Please check the confirmation box to verify your age.');
             return;
@@ -140,37 +149,49 @@ export const AgeGate: React.FC<{ children: React.ReactNode }> = ({ children }) =
                         </label>
                         <div className="grid grid-cols-3 gap-2">
                             {/* Month */}
-                            <select
-                                value={birthMonth}
-                                onChange={(e) => { setBirthMonth(e.target.value); setError(''); }}
-                                className="bg-bg-secondary/60 border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-accent-primary/50"
-                            >
-                                {months.map((m) => (
-                                    <option key={m.val} value={m.val} className="bg-bg-secondary text-white">{m.label}</option>
-                                ))}
-                            </select>
+                            <div className="relative">
+                                <select
+                                    value={birthMonth}
+                                    onChange={(e) => { setBirthMonth(e.target.value); setError(''); }}
+                                    className={selectClass(birthMonth)}
+                                >
+                                    <option value="" disabled className="bg-[#1c1417] text-white/50">Month</option>
+                                    {months.map((m) => (
+                                        <option key={m.val} value={m.val} className="bg-[#1c1417] text-white">{m.label}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-white/60" />
+                            </div>
 
                             {/* Day */}
-                            <select
-                                value={birthDay}
-                                onChange={(e) => { setBirthDay(e.target.value); setError(''); }}
-                                className="bg-bg-secondary/60 border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-accent-primary/50"
-                            >
-                                {days.map((d) => (
-                                    <option key={d} value={d} className="bg-bg-secondary text-white">Day {parseInt(d, 10)}</option>
-                                ))}
-                            </select>
+                            <div className="relative">
+                                <select
+                                    value={birthDay}
+                                    onChange={(e) => { setBirthDay(e.target.value); setError(''); }}
+                                    className={selectClass(birthDay)}
+                                >
+                                    <option value="" disabled className="bg-[#1c1417] text-white/50">Day</option>
+                                    {days.map((d) => (
+                                        <option key={d} value={d} className="bg-[#1c1417] text-white">{parseInt(d, 10)}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-white/60" />
+                            </div>
 
                             {/* Year */}
-                            <select
-                                value={birthYear}
-                                onChange={(e) => { setBirthYear(e.target.value); setError(''); }}
-                                className="bg-bg-secondary/60 border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-accent-primary/50"
-                            >
-                                {years.map((y) => (
-                                    <option key={y} value={y} className="bg-bg-secondary text-white">{y}</option>
-                                ))}
-                            </select>
+                            <div className="relative">
+                                <select
+                                    value={birthYear}
+                                    onChange={(e) => { setBirthYear(e.target.value); setError(''); }}
+                                    className={selectClass(birthYear)}
+                                >
+                                    <option value="" disabled className="bg-[#1c1417] text-white/50">Year</option>
+                                    {years.map((y) => (
+                                        <option key={y} value={y} className="bg-[#1c1417] text-white">{y}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-white/60" />
+                            </div>
                         </div>
                     </div>
 

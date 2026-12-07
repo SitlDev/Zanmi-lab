@@ -53,3 +53,17 @@ test('readableMessageText handles video and metadata-only photos', () => {
     assert.equal(readableMessageText('hi', { imageUrl: 'x', imageDescription: 'at the beach' }), 'hi\n[Photo: at the beach]');
     assert.equal(portableProfile(null), null);
 });
+
+test('remembered facts are exported per companion, shared ones on the account', () => {
+    const j = buildExportJson({
+        ...input(),
+        facts: [
+            { partner_id: null, scope: 'user', kind: 'identity', fact: 'Ari works as a nurse.', importance: 4, first_seen: '2026-12-01', last_seen: '2026-12-02', retired_at: null, embedding: [0.1] },
+            { partner_id: 'p1', scope: 'relationship', kind: 'person', fact: "Ari's sister is Maya.", importance: 4, first_seen: '2026-12-01', last_seen: '2026-12-01', retired_at: '2026-12-03' },
+        ],
+    });
+    assert.deepEqual(j.account.remembered_by_all_companions.map((f: any) => f.fact), ['Ari works as a nurse.']);
+    assert.equal(j.companions[0].remembered_facts[0].status, 'no longer current');
+    assert.equal(j.companions[1].remembered_facts.length, 0);
+    assert.equal(j.account.remembered_by_all_companions[0].embedding, undefined);
+});
