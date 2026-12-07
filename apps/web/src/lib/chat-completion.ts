@@ -22,6 +22,7 @@ import {
   NOVITA_CHAT_COMPLETIONS_URL,
   OPENROUTER_CHAT_COMPLETIONS_URL,
 } from './chat-models';
+import { pickOpenRouterChatModels, openRouterRequestExtras } from './chat-routing';
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -68,6 +69,11 @@ export interface ChainCompletionInput {
    * Earlier providers are skipped once the remaining budget would starve it.
    */
   reserveForProvider?: { id: ChainProviderId; ms: number };
+  /**
+   * Try the normal-chat model (DeepSeek V3.2, OPENROUTER_NORMAL_MODEL) first on OpenRouter, then the usual
+   * uncensored models. For non-explicit background work such as memory summaries.
+   */
+  preferNormalModel?: boolean;
 }
 
 export interface ChainCompletionResult {
@@ -172,7 +178,9 @@ export async function completeWithChatChain(
         const apiKey = provider === 'openrouter' ? env.OPENROUTER_API_KEY : provider === 'modelslab' ? env.MODELSLAB_API_KEY : env.NOVITA_API_KEY;
         if (!apiKey) continue;
         const url = provider === 'openrouter' ? OPENROUTER_CHAT_COMPLETIONS_URL : provider === 'modelslab' ? MODELSLAB_CHAT_COMPLETIONS_URL : NOVITA_CHAT_COMPLETIONS_URL;
-        const models = provider === 'openrouter' ? getOpenRouterChatModels() : provider === 'modelslab' ? getModelsLabChatModels() : getNovitaChatModels();
+        const models = provider === 'openrouter'
+          ? (input.preferNormalModel ? pickOpenRouterChatModels({ explicit: false, env }) : getOpenRouterChatModels())
+          : provider === 'modelslab' ? getModelsLabChatModels() : getNovitaChatModels();
         const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
         if (provider === 'openrouter') {
           headers['HTTP-Referer'] = 'https://zanmi.app';
@@ -187,7 +195,7 @@ export async function completeWithChatChain(
               method: 'POST',
               signal: AbortSignal.timeout(left),
               headers,
-              body: JSON.stringify({ model: modelId, messages, temperature, max_tokens: maxTokens }),
+              body: JSON.stringify({ model: modelId, messages, temperature, max_tokens: maxTokens, ...(provider === 'openrouter' ? openRouterRequestExtras(modelId, env) : {}) }),
             });
             if (!res.ok) {
               const errTxt = await res.text().catch(() => '');

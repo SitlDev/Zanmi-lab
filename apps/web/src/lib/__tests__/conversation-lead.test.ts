@@ -27,3 +27,11 @@ test('directives', () => {
     assert.match(conversationLeadDirective('lead'), /ONE easy, concrete question/);
     assert.match(conversationLeadDirective('curious', 'Ari'), /curious about Ari/);
 });
+
+test('short questions and requests are answered, not treated as shyness', () => {
+  assert.equal(detectLeadMode(['hey', 'what are you doing?', 'show me your work']), 'curious');
+  assert.equal(detectLeadMode(['hi', 'ok', 'send me a pic']), 'curious');
+  assert.equal(detectLeadMode(['hey', 'ok', 'lol']), 'lead');
+  assert.equal(detectLeadMode(['hey', 'ok', 'you?']), 'lead');
+  assert.equal(detectLeadMode(["idk what to say", 'what should we talk about?']), 'lead');
+});

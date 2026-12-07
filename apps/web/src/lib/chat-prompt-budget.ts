@@ -12,6 +12,8 @@
  * memories, older history and background detail until the request fits.
  */
 import type { PromptSection } from '@zanmi/core/ai/compact-prompt';
+import { isNormalChatModel } from './chat-routing';
+import { getOpenRouterChatModels } from './chat-models';
 
 export type { PromptSection };
 
@@ -37,8 +39,9 @@ const MAX_PROMPT_TOKENS = 32000;
  * small provider allowances. Matched case-insensitively on a substring of the model id.
  */
 export const MODEL_PROMPT_TOKEN_CAPS: ReadonlyArray<{ match: string; maxPromptTokens: number }> = [
-  // OpenRouter allowance ~4k prompt tokens on the current key.
-  { match: 'unslopnemo', maxPromptTokens: 3500 },
+  // Mistral-Nemo 12B finetune: answers well up to ~16k; the old 3.5k cap came from the key's credit
+  // allowance (OpenRouter 402), which the 402 cascade now handles.
+  { match: 'unslopnemo', maxPromptTokens: 12000 },
   // Novita L3 8B: 8k context; leave room for the 800-token reply.
   { match: 'stheno', maxPromptTokens: 6000 },
   // MythoMax L2 13B: 4k context.
@@ -62,12 +65,74 @@ export function getChatMaxPromptTokens(env: Record<string, string | undefined> =
   return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
 }
 
-/** The prompt budget for one model: min(global budget, model cap). */
-export function promptBudgetForModel(model: string, env: Record<string, string | undefined> = process.env): number {
+/**
+ * Prompt budget for the normal-chat model (DeepSeek V3.2: 164k context, $0.26/M input).
+ * The 6k global budget exists because OpenRouter answered 402 for ~8–9k-token Dolphin prompts:
+ * OpenRouter checks each request's estimated cost (input tokens + max_tokens) against an in-flight
+ * budget that is a fraction of the account's credit balance. A 32k DeepSeek prompt costs ~$0.008,
+ * so it fits once the balance is a few dollars; if it does not, the caller retries the same model
+ * at 16k, then 12k, then the global budget (see isPromptBudgetError, nextPromptBudget). Override with CHAT_NORMAL_MAX_PROMPT_TOKENS.
+ */
+export const DEFAULT_NORMAL_MODEL_PROMPT_TOKENS = 32000;
+
+export function getNormalModelPromptTokens(env: Record<string, string | undefined> = process.env): number {
+  const raw = Number.parseInt((env.CHAT_NORMAL_MAX_PROMPT_TOKENS || '').trim(), 10);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_NORMAL_MODEL_PROMPT_TOKENS;
+  return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
+}
+
+/**
+ * Prompt budget for the uncensored OpenRouter models (Dolphin, Cydonia, UnslopNemo): the explicit-turn
+ * chain and the normal model's backups. Dolphin Venice Edition has a 128k window at $0.20/M input, so a
+ * 24k prompt costs about half a cent; the 6k cap only existed because of OpenRouter's in-flight credit
+ * check (402), and a 402 now retries the same model at 16k, 12k, then 6k (nextPromptBudget).
+ * 24k rather than DeepSeek's 32k: Mistral-Small-sized models lose track past ~24k and every extra
+ * token adds prefill time. Override with CHAT_EXPLICIT_MAX_PROMPT_TOKENS.
+ */
+export const DEFAULT_UNCENSORED_MODEL_PROMPT_TOKENS = 24000;
+
+export function getUncensoredModelPromptTokens(env: Record<string, string | undefined> = process.env): number {
+  const raw = Number.parseInt((env.CHAT_EXPLICIT_MAX_PROMPT_TOKENS || '').trim(), 10);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_UNCENSORED_MODEL_PROMPT_TOKENS;
+  return Math.min(MAX_PROMPT_TOKENS, Math.max(MIN_PROMPT_TOKENS, raw));
+}
+
+/** True for an OpenRouter refusal caused by the prompt's size or cost, so a smaller prompt may pass. */
+export function isPromptBudgetError(status: number, body: string): boolean {
+  const b = (body || '').toLowerCase();
+  if (status === 402) return true;
+  return status === 400 && /token[_ ]limit|prompt tokens limit|context[_ ]length|too many tokens|maximum context/.test(b);
+}
+
+/** Fallback budgets, largest first, when the normal model's larger prompt is refused (Ari: 32k -> 16k -> 12k -> 6k). */
+export const NORMAL_MODEL_FALLBACK_PROMPT_TOKENS = [16000, 12000] as const;
+
+/**
+ * Next smaller budget to retry with after a budget refusal (OpenRouter 402 / token limit), or null.
+ * Cascade: the model's budget (32k) -> 16k -> 12k -> global budget (6k).
+ */
+export function nextPromptBudget(current: number, env: Record<string, string | undefined> = process.env): number | null {
   const global = getChatMaxPromptTokens(env);
+  const smaller = [...NORMAL_MODEL_FALLBACK_PROMPT_TOKENS, global].filter((b) => b < current);
+  return smaller.length ? Math.max(...smaller) : null;
+}
+
+/**
+ * The prompt budget for one model:
+ *  - the normal-chat model (DeepSeek): CHAT_NORMAL_MAX_PROMPT_TOKENS (32k);
+ *  - the uncensored OpenRouter chain (CHAT_MODELS_OPENROUTER, Dolphin first): CHAT_EXPLICIT_MAX_PROMPT_TOKENS
+ *    (24k), lowered by the model's cap;
+ *  - everything else (ModelsLab, Novita): min(global budget, model cap).
+ */
+export function promptBudgetForModel(model: string, env: Record<string, string | undefined> = process.env): number {
+  if (isNormalChatModel(model, env)) return getNormalModelPromptTokens(env);
   const id = (model || '').toLowerCase();
   const cap = MODEL_PROMPT_TOKEN_CAPS.find((c) => id.includes(c.match));
-  return cap ? Math.min(global, cap.maxPromptTokens) : global;
+  const isUncensoredOpenRouter = getOpenRouterChatModels(env).some((m) => m.toLowerCase() === id);
+  const base = isUncensoredOpenRouter
+    ? Math.max(getUncensoredModelPromptTokens(env), getChatMaxPromptTokens(env))
+    : getChatMaxPromptTokens(env);
+  return cap ? Math.min(base, cap.maxPromptTokens) : base;
 }
 
 export interface FitChatPromptInput {
@@ -84,6 +149,13 @@ export interface FitChatPromptInput {
   maxHistory?: number;
   /** Each history message is clipped to this many chars (default 700). */
   maxHistoryMessageChars?: number;
+  /**
+   * Fill all memory/background sections (the companion's own details, long-term memories, facts)
+   * before growing history past `minHistory`. Default: on when the budget is 12k+ tokens, where older
+   * messages still fit afterwards; small budgets keep the old order so a few memories don't crowd out
+   * the recent conversation.
+   */
+  memoryFirst?: boolean;
 }
 
 export interface FitChatPromptResult {
@@ -114,6 +186,7 @@ export function fitChatPrompt(input: FitChatPromptInput): FitChatPromptResult {
     maxHistory = 24,
     maxHistoryMessageChars = 700,
   } = input;
+  const memoryFirst = input.memoryFirst ?? budgetTokens >= 12000;
 
   const hist = history
     .filter((m) => m && typeof m.content === 'string' && m.content.trim())
@@ -179,9 +252,14 @@ export function fitChatPrompt(input: FitChatPromptInput): FitChatPromptResult {
   if (!overBudget) {
     growHistory(minHistory);
     addOptional(1);
-    growHistory(12);
-    addOptional(2);
-    growHistory(maxHistory);
+    if (memoryFirst) {
+      addOptional(2);
+      growHistory(maxHistory);
+    } else {
+      growHistory(12);
+      addOptional(2);
+      growHistory(maxHistory);
+    }
   }
 
   const dropped: string[] = [];

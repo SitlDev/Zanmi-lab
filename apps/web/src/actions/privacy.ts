@@ -19,7 +19,7 @@ async function collectExportInput(userId: string) {
             }
         };
         // mc:user-wide: the export covers EVERY companion (active, inactive and archived).
-        const [userRes, partnerRes, stateRes, memoriesRes, messagesRes, loreRes, lettersRes, settingsRes] = await Promise.all([
+        const [userRes, partnerRes, stateRes, memoriesRes, messagesRes, loreRes, lettersRes, settingsRes, summariesRes, factsRes] = await Promise.all([
             section('account', () => sql`SELECT id, email, name, plan_id, credits, created_at, last_seen_at, metadata FROM users WHERE id = ${userId} LIMIT 1`, []),
             section('companions', () => sql`SELECT * FROM partners WHERE user_id = ${userId} ORDER BY created_at ASC NULLS LAST`, []),
             section('relationship', () => sql`SELECT * FROM relationship_state WHERE user_id = ${userId}`, []),
@@ -28,6 +28,8 @@ async function collectExportInput(userId: string) {
             section('lorebook', () => sql`SELECT * FROM partner_lore WHERE user_id = ${userId} ORDER BY created_at ASC`, []),
             section('letters', () => sql`SELECT * FROM partner_letters WHERE user_id = ${userId} ORDER BY created_at ASC`, []),
             section('settings', () => sql`SELECT * FROM user_settings WHERE user_id = ${userId} LIMIT 1`, []),
+            section('conversation_summaries', () => sql`SELECT partner_id, type, content, message_count, batch_index, updated_at FROM conversation_contexts WHERE user_id = ${userId} ORDER BY partner_id, type, batch_index`, []),
+            section('remembered_facts', async () => (await import('@/lib/memory-facts')).exportMemoryFacts(userId), []),
         ]);
 
 
@@ -42,6 +44,8 @@ async function collectExportInput(userId: string) {
         lore: loreRes || [],
         letters: lettersRes || [],
         messages: messagesRes || [],
+        summaries: summariesRes || [],
+        facts: factsRes || [],
         incompleteSections: failedSections,
     };
     return { input, failedSections };
@@ -221,6 +225,7 @@ export async function deleteSelfAccount() {
             'partner_letters',
             'user_settings',
             'conversation_contexts',
+            'memory_facts',
             'media',
             'user_promo_codes',
             'call_logs',

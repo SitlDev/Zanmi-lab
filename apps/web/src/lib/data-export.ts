@@ -27,6 +27,10 @@ export type ExportInput = {
     lore: Row[];
     letters: Row[];
     messages: Row[];
+    /** conversation_contexts rows: the running summary, chapters and relationship arc per companion. */
+    summaries?: Row[];
+    /** memory_facts rows (lib/memory-facts). partner_id null = shared by all companions (name, job, city). */
+    facts?: Row[];
     incompleteSections: string[];
 };
 
@@ -98,6 +102,17 @@ export function portableProfile(meta: unknown): Row | null {
 
 const groupKey = (r: Row) => (r?.partner_id === undefined || r?.partner_id === null ? 'shared' : String(r.partner_id));
 
+function portableFact(f: Row): Row {
+    return {
+        fact: f.fact,
+        kind: f.kind,
+        importance: f.importance,
+        first_learned: f.first_seen,
+        last_mentioned: f.last_seen,
+        status: f.retired_at ? 'no longer current' : 'current',
+    };
+}
+
 export function buildExportJson(i: ExportInput): Row {
     const byCompanion = (rows: Row[], id: string) => rows.filter(r => groupKey(r) === id);
     const known = new Set(i.companions.map(c => String(c.id)));
@@ -111,6 +126,7 @@ export function buildExportJson(i: ExportInput): Row {
             id: i.user.id, email: i.user.email, name: i.user.name, plan: i.user.plan_id,
             credits: i.user.credits, created_at: i.user.created_at, last_seen_at: i.user.last_seen_at,
             profile: portableProfile(i.user.metadata),
+            remembered_by_all_companions: (i.facts || []).filter(f => groupKey(f) === 'shared').map(portableFact),
         },
         settings: i.userSettings,
         companions: i.companions.map(c => {
@@ -122,6 +138,14 @@ export function buildExportJson(i: ExportInput): Row {
                 lorebook: byCompanion(i.lore, id),
                 letters: byCompanion(i.letters, id),
                 conversation: byCompanion(i.messages, id).map(portableMessage),
+                conversation_summaries: byCompanion(i.summaries || [], id).map(s => ({
+                    kind: s.type === 'meta' ? 'relationship_arc' : s.type === 'macro' ? 'chapter' : 'running_summary',
+                    chapter: s.type === 'macro' ? s.batch_index : null,
+                    messages_covered: s.message_count,
+                    text: s.content,
+                    updated_at: s.updated_at,
+                })),
+                remembered_facts: byCompanion(i.facts || [], id).map(portableFact),
             };
         }),
         // Rows saved before companions were tracked separately.
