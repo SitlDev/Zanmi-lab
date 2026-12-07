@@ -3,7 +3,7 @@
  * so they run in tests without dependencies. lib/memory-facts.ts does the I/O.
  */
 
-export const FACT_KINDS = ['identity', 'person', 'preference', 'event', 'plan', 'place', 'boundary', 'relationship', 'sensitive', 'other'] as const;
+export const FACT_KINDS = ['identity', 'person', 'preference', 'event', 'plan', 'place', 'boundary', 'relationship', 'sensitive', 'companion_self', 'other'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 export type FactScope = 'user' | 'relationship';
 
@@ -14,6 +14,9 @@ export const SHARED_IDENTITY_SUBJECTS = ['name', 'occupation', 'location'] as co
 export const PAID_FACT_CAP = 500;
 export const CORE_FACT_LIMIT = 15;
 export const RELEVANT_FACT_LIMIT = 12;
+/** What the companion has said about its own life: newest first, kept outside the user-fact cap. */
+export const SELF_FACT_LIMIT = 8;
+export const SELF_FACT_KEEP = 40;
 
 export interface StoredFact {
     id: string;
@@ -69,9 +72,9 @@ export function normalizeFactOps(raw: unknown, refCount: number): FactOp[] {
             const subject = cleanText((item as any).subject, 60);
             let kind = String((item as any).kind || 'other').toLowerCase() as FactKind;
             if (!(FACT_KINDS as readonly string[]).includes(kind)) kind = 'other';
-            if ((item as any).sensitive === true) kind = 'sensitive';
+            if ((item as any).sensitive === true && kind !== 'companion_self') kind = 'sensitive';
             const wantsShared = String((item as any).scope || '').toLowerCase() === 'user';
-            const shared = wantsShared && kind !== 'sensitive' && identitySubject(subject || fact) !== null;
+            const shared = wantsShared && kind !== 'sensitive' && kind !== 'companion_self' && identitySubject(subject || fact) !== null;
             out.push({
                 op: 'add',
                 scope: shared ? 'user' : 'relationship',
@@ -126,7 +129,8 @@ function recency(lastSeen: string | Date, now: number): number {
     return 1 / (1 + days / 30);
 }
 
-const isCore = (f: StoredFact) => f.scope === 'user' || f.kind === 'boundary' || f.kind === 'person' || f.importance >= 5;
+export const isSelfFact = (f: { kind: string }) => f.kind === 'companion_self';
+const isCore = (f: StoredFact) => !isSelfFact(f) && (f.scope === 'user' || f.kind === 'boundary' || f.kind === 'person' || f.importance >= 5);
 
 /**
  * Facts for this turn: core facts (shared identity, people, boundaries, importance 5) always, then the most relevant
@@ -136,7 +140,7 @@ export function selectFactsForTurn(
     facts: StoredFact[],
     similarity: Map<string, number>,
     opts: { now?: number; coreLimit?: number; relevantLimit?: number; minRelevance?: number } = {},
-): { core: StoredFact[]; relevant: StoredFact[] } {
+): { core: StoredFact[]; relevant: StoredFact[]; self: StoredFact[] } {
     const now = opts.now ?? Date.now();
     const coreLimit = opts.coreLimit ?? CORE_FACT_LIMIT;
     const relevantLimit = opts.relevantLimit ?? RELEVANT_FACT_LIMIT;
@@ -149,7 +153,7 @@ export function selectFactsForTurn(
     const coreIds = new Set(core.map(f => f.id));
 
     const scored = facts
-        .filter(f => !coreIds.has(f.id))
+        .filter(f => !coreIds.has(f.id) && !isSelfFact(f))
         .map(f => {
             const sim = similarity.get(f.id) ?? 0;
             const score = 0.65 * sim + 0.25 * (f.importance / 5) + 0.10 * recency(f.last_seen, now);
@@ -159,7 +163,16 @@ export function selectFactsForTurn(
         .sort((a, b) => b.score - a.score)
         .slice(0, relevantLimit)
         .map(x => x.f);
-    return { core, relevant: scored };
+    // The companion's own statements: the most recent ones, plus any that match what was just said.
+    const selfFacts = facts.filter(isSelfFact);
+    const byRecency = [...selfFacts].sort((a, b) => recency(b.last_seen, now) - recency(a.last_seen, now));
+    const matching = selfFacts.filter(f => (similarity.get(f.id) ?? 0) >= minRelevance).sort((a, b) => (similarity.get(b.id) ?? 0) - (similarity.get(a.id) ?? 0));
+    const self: StoredFact[] = [];
+    for (const f of [...matching.slice(0, 3), ...byRecency]) {
+        if (self.length >= SELF_FACT_LIMIT) break;
+        if (!self.includes(f)) self.push(f);
+    }
+    return { core, relevant: scored, self };
 }
 
 /**
@@ -167,10 +180,21 @@ export function selectFactsForTurn(
  * then the longest unseen. Shared identity facts are never retired for space.
  */
 export function factsToRetireForCap(active: StoredFact[], cap: number, incoming = 0, now = Date.now()): string[] {
-    const over = active.length + incoming - cap;
+    const over = active.filter(f => !isSelfFact(f) && f.scope !== 'user').length + incoming - cap;
     if (over <= 0) return [];
     return active
-        .filter(f => f.scope !== 'user')
+        .filter(f => f.scope !== 'user' && !isSelfFact(f))
+        .sort((a, b) => a.importance - b.importance || recency(a.last_seen, now) - recency(b.last_seen, now))
+        .slice(0, over)
+        .map(f => f.id);
+}
+
+/** Keeps the companion's own statements to the newest SELF_FACT_KEEP; returns ids to retire. */
+export function selfFactsToRetire(active: StoredFact[], incoming = 0, keep = SELF_FACT_KEEP, now = Date.now()): string[] {
+    const self = active.filter(isSelfFact);
+    const over = self.length + incoming - keep;
+    if (over <= 0) return [];
+    return self
         .sort((a, b) => a.importance - b.importance || recency(a.last_seen, now) - recency(b.last_seen, now))
         .slice(0, over)
         .map(f => f.id);
@@ -194,6 +218,10 @@ export function discoveryRowToFact(row: { question?: string | null; answer?: str
  * Prompt lines for the facts chosen this turn. Core facts go last because the prompt fitter trims list sections from
  * the front, so under a tight budget the relevant extras go before the core facts do.
  */
+export function formatSelfLines(self: StoredFact[]): string[] {
+    return self.map(f => `- ${f.fact}`);
+}
+
 export function formatFactLines(sel: { core: StoredFact[]; relevant: StoredFact[] }): string[] {
     return [...sel.relevant, ...sel.core].map(f => `- ${f.fact}`);
 }

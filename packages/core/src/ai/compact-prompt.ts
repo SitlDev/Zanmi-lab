@@ -231,6 +231,12 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
         sections.push({ key: 'memory_vault', priority: 1, text: lines('## WHAT YOU REMEMBER FROM EARLIER CONVERSATIONS', clip(ctx.long_term_memory, 3000)) });
     }
 
+    const selfMemory = (ctx.self_memory || []).map((l) => clip(l, 220)).slice(0, 10);
+    if (selfMemory.length > 0) {
+        // Keeps "what are you working on" consistent across days (lib/memory-facts companion_self).
+        sections.push({ key: 'self_memory', priority: 1, text: `## WHAT YOU'VE TOLD ${userName.toUpperCase()} ABOUT YOUR OWN LIFE (stay consistent; it can move on naturally)`, items: selfMemory });
+    }
+
     const rememberedFacts = (ctx.remembered_facts || []).map((l) => clip(l, 260)).slice(0, 30);
     if (rememberedFacts.length > 0) {
         // Chosen per turn (core facts + the ones relevant to what was just said); trimmed after older messages.

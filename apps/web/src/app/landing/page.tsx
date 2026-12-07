@@ -60,7 +60,7 @@ export default function LandingPage() {
                 "Custom Companion Backstory & Selfie Uploads",
                 "SillyTavern Character Card Importer",
                 "Smart Toy & Haptic Hardware Sync (LELO, Lovense)",
-                "Encrypted Zero-Knowledge Memory Vault",
+                "Expanded Long-Term Memory (500 Facts per Companion)",
             ],
             cta: "Get Zanmi+ Yearly · $99/yr",
             href: "/checkout?pack=zanmi_plus&interval=annual",
