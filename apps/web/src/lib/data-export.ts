@@ -27,6 +27,8 @@ export type ExportInput = {
     lore: Row[];
     letters: Row[];
     messages: Row[];
+    /** conversation_contexts rows: the running summary, chapters and relationship arc per companion. */
+    summaries?: Row[];
     incompleteSections: string[];
 };
 
@@ -122,6 +124,13 @@ export function buildExportJson(i: ExportInput): Row {
                 lorebook: byCompanion(i.lore, id),
                 letters: byCompanion(i.letters, id),
                 conversation: byCompanion(i.messages, id).map(portableMessage),
+                conversation_summaries: byCompanion(i.summaries || [], id).map(s => ({
+                    kind: s.type === 'meta' ? 'relationship_arc' : s.type === 'macro' ? 'chapter' : 'running_summary',
+                    chapter: s.type === 'macro' ? s.batch_index : null,
+                    messages_covered: s.message_count,
+                    text: s.content,
+                    updated_at: s.updated_at,
+                })),
             };
         }),
         // Rows saved before companions were tracked separately.

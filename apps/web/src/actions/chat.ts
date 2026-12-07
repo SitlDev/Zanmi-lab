@@ -941,6 +941,22 @@ async function generateChatResponseInner(
             user_primary_need: context.user_primary_need,
         };
 
+        // Conversation memory straight from the database each turn (lib/conversation-memory): the client's copy is
+        // loaded once per page and goes stale as the server folds new messages into the summary.
+        try {
+            if (userForRouting?.id) {
+                const { resolveActivePartnerId } = await import('@/lib/active-companion');
+                const { loadConversationMemory } = await import('@/lib/conversation-memory');
+                const activePid = await resolveActivePartnerId(userForRouting.id);
+                if (activePid) {
+                    const serverMemory = await loadConversationMemory(userForRouting.id, activePid);
+                    if (serverMemory) fullContext.long_term_memory = serverMemory.slice(0, 8000);
+                }
+            }
+        } catch (memErr: any) {
+            console.warn('[Chat AI] Could not load conversation memory (using the client copy):', memErr?.message);
+        }
+
         // Preserve lorebook separately — it is not part of PartnerContext
         const lorebook = context.lorebook || [];
 

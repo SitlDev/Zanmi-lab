@@ -226,7 +226,9 @@ export function buildCompactPersonaSections(ctx: PartnerContext): PromptSection[
     }
 
     if (ctx.long_term_memory) {
-        sections.push({ key: 'memory_vault', priority: 2, text: lines('## MEMORY VAULT', clip(ctx.long_term_memory, 1200)) });
+        // Running summary first, then the last chapter and the relationship arc (lib/conversation-memory). Kept ahead of
+        // older messages: it is how the companion remembers what fell out of the recent window.
+        sections.push({ key: 'memory_vault', priority: 1, text: lines('## WHAT YOU REMEMBER FROM EARLIER CONVERSATIONS', clip(ctx.long_term_memory, 3000)) });
     }
 
     const lifeStory = fill(ctx.life_story);
