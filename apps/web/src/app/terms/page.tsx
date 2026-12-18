@@ -25,7 +25,7 @@ export default function TermsPage() {
                         <strong>Effective Date:</strong> April 1, 2026 &nbsp;·&nbsp; <strong>Last Updated:</strong> March 29, 2026
                     </p>
                     <p className="text-body text-text-secondary leading-relaxed">
-                        These Terms of Service ("Terms") constitute a legally binding agreement between you and <strong>KnotStranded LLC</strong> ("Company", "we", "us"), operating Zanmi at zanmi.app. By accessing or using Zanmi, you agree to these Terms in full.
+                        These Terms of Service ("Terms") constitute a legally binding agreement between you and <strong>KnotStranded</strong> ("Company", "we", "us"), operating Zanmi at zanmi.app. By accessing or using Zanmi, you agree to these Terms in full.
                     </p>
                 </div>
 
@@ -46,7 +46,7 @@ export default function TermsPage() {
                             You acknowledge that the AI-generated content on this platform is <strong className="text-text-primary">fictional and simulated</strong>. The AI companion is not a real person. No actual relationship, legal partnership, or binding emotional contract is created by use of this service.
                         </p>
                         <p>
-                            KnotStranded LLC reserves the right to terminate any account where we have reason to believe the user is a minor, without notice or refund.
+                            KnotStranded reserves the right to terminate any account where we have reason to believe the user is a minor, without notice or refund.
                         </p>
                     </div>
                 </div>
@@ -92,7 +92,7 @@ export default function TermsPage() {
                         <li><strong className="text-text-primary">Zanmi+ Subscription ($9.99/mo or $99/yr):</strong> Unlocks 100% uncensored adult content, unlimited sub-200ms voice calls, live camera vision, haptic toy sync, backstory editing, and phase 3–5 progression.</li>
                         <li><strong className="text-text-primary">Cancellation Policy:</strong> You may cancel your subscription at any time directly through <strong>Settings → Cancel Subscription</strong> or through the Stripe Billing Portal link. Upon cancellation, your subscription is set to expire at the end of your current billing cycle. You will retain 100% full access to all Zanmi+ features until that cycle ends, after which your account reverts to the Signal (Free) tier with zero further auto-renewal charges.</li>
                         <li><strong className="text-text-primary">Refund Policy:</strong> Subscription fees are billed in advance on a recurring monthly or annual basis. Refunds within 48 hours of initial purchase may be considered upon request if technical issues occur. Contact <a href="mailto:billing@zanmi.app" className="text-accent-primary hover:underline">billing@zanmi.app</a> or <a href="mailto:admin@zanmi.app" className="text-accent-primary hover:underline">admin@zanmi.app</a>.</li>
-                        <li>All payments are securely processed by Stripe, Inc. KnotStranded LLC does not store payment card data on our servers.</li>
+                        <li>All payments are securely processed by Stripe, Inc. KnotStranded does not store payment card data on our servers.</li>
                     </ul>
                 </Section>
 
@@ -124,12 +124,12 @@ export default function TermsPage() {
                         <li>You confirm that you are using compatible devices lawfully and in a safe environment.</li>
                         <li>You accept full responsibility for physical safety during hardware-integrated sessions.</li>
                         <li>You may disconnect hardware control at any time via the in-app hardware settings panel.</li>
-                        <li>KnotStranded LLC is not responsible for hardware malfunctions caused by third-party device firmware or software.</li>
+                        <li>KnotStranded is not responsible for hardware malfunctions caused by third-party device firmware or software.</li>
                     </ul>
                 </Section>
 
                 <Section title="7. Intellectual Property">
-                    <p className="text-text-secondary">All platform content, UI design, AI system architecture, and generated outputs are the property of KnotStranded LLC or its licensors. You retain no ownership over AI-generated content produced during your sessions. You may not reproduce, distribute, or commercialize platform content without written permission.</p>
+                    <p className="text-text-secondary">All platform content, UI design, AI system architecture, and generated outputs are the property of KnotStranded or its licensors. You retain no ownership over AI-generated content produced during your sessions. You may not reproduce, distribute, or commercialize platform content without written permission.</p>
                 </Section>
 
                 <Section title="8. AI Content &amp; Image Disclaimer">
@@ -156,7 +156,7 @@ export default function TermsPage() {
                 </Section>
 
                 <Section title="10. Limitation of Liability">
-                    <p className="text-text-secondary">To the maximum extent permitted by law, KnotStranded LLC shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of Zanmi. Our total liability for any claim shall not exceed the amount paid by you to KnotStranded LLC in the 90 days preceding the claim.</p>
+                    <p className="text-text-secondary">To the maximum extent permitted by law, KnotStranded shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of Zanmi. Our total liability for any claim shall not exceed the amount paid by you to KnotStranded in the 90 days preceding the claim.</p>
                 </Section>
 
                 <Section title="11. Governing Law &amp; Dispute Resolution">
@@ -170,7 +170,7 @@ export default function TermsPage() {
                 <Section title="13. Contact">
                     <p className="text-text-secondary">
                         For legal or terms-related inquiries:<br />
-                        <strong className="text-text-primary">KnotStranded LLC</strong><br />
+                        <strong className="text-text-primary">KnotStranded</strong><br />
                         Camarillo, California, United States<br />
                         <a href="mailto:admin@knotstranded.com" className="text-accent-primary hover:underline">admin@knotstranded.com</a>
                     </p>

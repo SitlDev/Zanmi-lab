@@ -78,7 +78,7 @@ test('checkout page: BF10 is a known code and shows $119.88 / $99 / $89.10 with 
 });
 
 test('the email footer has the Camarillo address', () => {
-    assert.equal(COMPANY_POSTAL_ADDRESS, 'KnotStranded LLC, 330 N Lantana St Suite 28, PMB 1045, Camarillo, CA 93010');
+    assert.equal(COMPANY_POSTAL_ADDRESS, 'KnotStranded, 330 N Lantana St Suite 28, PMB 1045, Camarillo, CA 93010');
 });
 
 test('user-facing Black Friday copy never says face swap', () => {

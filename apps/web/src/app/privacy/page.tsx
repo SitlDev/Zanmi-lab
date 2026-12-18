@@ -25,7 +25,7 @@ export default function PrivacyPage() {
                         <strong>Effective Date:</strong> April 1, 2026 &nbsp;·&nbsp; <strong>Last Updated:</strong> November 22, 2026
                     </p>
                     <p className="text-body text-text-secondary leading-relaxed">
-                        Zanmi is operated by <strong>KnotStranded LLC</strong>, headquartered in Camarillo, California. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our platform at zanmi.app.
+                        Zanmi is operated by <strong>KnotStranded</strong>, headquartered in Camarillo, California. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our platform at zanmi.app.
                     </p>
                 </div>
 
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
                 <Section title="10. Contact">
                     <p className="text-text-secondary">
                         For privacy inquiries:<br />
-                        <strong className="text-text-primary">KnotStranded LLC — Privacy Office</strong><br />
+                        <strong className="text-text-primary">KnotStranded — Privacy Office</strong><br />
                         Camarillo, California<br />
                         <a href="mailto:admin@zanmi.app" className="text-accent-primary hover:underline">admin@zanmi.app</a>
                     </p>
