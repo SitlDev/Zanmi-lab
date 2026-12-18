@@ -42,9 +42,9 @@ export const metadata: Metadata = {
         "uncensored AI partner",
         "SillyTavern character import"
     ],
-    authors: [{ name: "KnotStranded LLC", url: "https://zanmi.app" }],
-    creator: "KnotStranded LLC",
-    publisher: "KnotStranded LLC",
+    authors: [{ name: "KnotStranded", url: "https://zanmi.app" }],
+    creator: "KnotStranded",
+    publisher: "KnotStranded",
     openGraph: {
         type: "website",
         locale: "en_US",
@@ -113,7 +113,7 @@ export default function RootLayout({
                 '@type': 'Organization',
                 '@id': 'https://zanmi.app/#organization',
                 'name': 'Zanmi',
-                'legalName': 'KnotStranded LLC',
+                'legalName': 'KnotStranded',
                 'url': 'https://zanmi.app',
                 'logo': 'https://zanmi.app/icon-512.png',
                 'sameAs': [

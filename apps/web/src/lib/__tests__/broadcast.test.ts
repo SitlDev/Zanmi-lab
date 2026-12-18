@@ -27,7 +27,7 @@ test('isValidEmail / masking never reveals the full address', () => {
 test('body copy is exact and rendered escaped', () => {
     assert.equal(APOLOGY_CAMPAIGN.subject, 'Sorry about the slow chats');
     assert.ok(APOLOGY_CAMPAIGN.body.startsWith('Hi there,\n\nOver the past couple of days'));
-    assert.ok(APOLOGY_CAMPAIGN.body.endsWith('KnotStranded LLC, 2108 N St, Ste N, Sacramento, CA 95816'));
+    assert.ok(APOLOGY_CAMPAIGN.body.endsWith('KnotStranded, 2108 N St, Ste N, Sacramento, CA 95816'));
     const html = renderBodyHtml(APOLOGY_CAMPAIGN.body);
     assert.ok(html.includes('wasn&#39;t') || html.includes("wasn't"));
     assert.ok(!html.includes('<img'));

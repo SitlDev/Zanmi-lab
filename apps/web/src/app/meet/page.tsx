@@ -141,7 +141,7 @@ export default function MeetPage() {
             </section>
 
             <footer className="relative z-10 border-t border-white/10 px-6 py-8 text-xs text-white/45 flex flex-wrap gap-6 justify-center">
-                <span>© {new Date().getFullYear()} KnotStranded LLC</span>
+                <span>© {new Date().getFullYear()} KnotStranded</span>
                 <Link href="/privacy" className="hover:text-white">Privacy</Link>
                 <Link href="/terms" className="hover:text-white">Terms</Link>
             </footer>

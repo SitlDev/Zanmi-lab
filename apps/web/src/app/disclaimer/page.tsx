@@ -97,7 +97,7 @@ export default function DisclaimerPage() {
                             When using Bluetooth haptic hardware integrations (Lovense, LELO, Kiiroo, We-Vibe), users must adhere strictly to manufacturer safety and hygienic guidelines.
                         </p>
                         <p>
-                            KnotStranded LLC is not responsible for physical injury, device malfunction, or misuse of third-party hardware accessories.
+                            KnotStranded is not responsible for physical injury, device malfunction, or misuse of third-party hardware accessories.
                         </p>
                     </div>
                 </div>
@@ -126,7 +126,7 @@ export default function DisclaimerPage() {
                         <Link href="/faq" className="hover:text-white transition-colors">FAQ & Q&A</Link>
                         <Link href="/guidelines" className="hover:text-white transition-colors">Community Guidelines</Link>
                     </div>
-                    <span>Zanmi © 2026 KnotStranded LLC</span>
+                    <span>Zanmi © 2026 KnotStranded</span>
                 </div>
             </div>
         </main>

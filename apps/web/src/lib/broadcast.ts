@@ -14,7 +14,7 @@ Thank you so much for your patience, and for being part of Zanmi.
 
 The Zanmi Team
 
-KnotStranded LLC, 2108 N St, Ste N, Sacramento, CA 95816`,
+KnotStranded, 2108 N St, Ste N, Sacramento, CA 95816`,
     footerReason: 'You’re receiving this because you used Zanmi in the last couple of days.',
 } as const;
 

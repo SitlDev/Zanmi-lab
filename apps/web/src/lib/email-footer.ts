@@ -2,7 +2,7 @@
 // Injected by sendEmail() for any email sent with a `category`, so every template gets the same
 // postal address, unsubscribe link and "why you're receiving this" line.
 
-export const COMPANY_POSTAL_ADDRESS = 'KnotStranded LLC, 330 N Lantana St Suite 28, PMB 1045, Camarillo, CA 93010';
+export const COMPANY_POSTAL_ADDRESS = 'KnotStranded, 330 N Lantana St Suite 28, PMB 1045, Camarillo, CA 93010';
 export const FOOTER_MARKER = 'data-zanmi-compliance-footer';
 
 export type EmailCategory = 'marketing' | 'notification';

@@ -118,7 +118,7 @@ export default function FAQPage() {
                         <Link href="/disclaimer" className="hover:text-white transition-colors">25+ Disclaimer</Link>
                         <Link href="/guidelines" className="hover:text-white transition-colors">Community Guidelines</Link>
                     </div>
-                    <span>Zanmi © 2026 KnotStranded LLC</span>
+                    <span>Zanmi © 2026 KnotStranded</span>
                 </div>
             </div>
         </main>

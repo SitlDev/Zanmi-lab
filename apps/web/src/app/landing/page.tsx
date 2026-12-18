@@ -552,7 +552,7 @@ export default function LandingPage() {
                             zanmi.app · admin@zanmi.app
                         </p>
                         <p className="text-micro text-text-muted tracking-wider">
-                            A KnotStranded LLC Product · Camarillo, CA
+                            A KnotStranded Product · Camarillo, CA
                         </p>
                     </div>
 
@@ -581,7 +581,7 @@ export default function LandingPage() {
 
                 <div className="max-w-7xl mx-auto pt-20 border-t border-border mt-20 flex flex-col sm:flex-row justify-between items-center gap-4 opacity-40">
                     <p className="text-micro text-text-muted uppercase tracking-widest font-medium">
-                        © 2026 KnotStranded LLC. All rights reserved.
+                        © 2026 KnotStranded. All rights reserved.
                     </p>
                     <p className="text-micro text-text-muted uppercase tracking-widest font-medium italic">
                         Zanmi · Intimacy Infrastructure · Camarillo, CA

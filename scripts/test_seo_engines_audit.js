@@ -119,7 +119,7 @@ assert(layoutContent.includes('NEXT_PUBLIC_NAVER_VERIFICATION'), 'Naver Search A
 console.log('\n--- 4. Auditing Schema.org JSON-LD Structured Data ---');
 assert(layoutContent.includes("'@context': 'https://schema.org'"), 'Schema.org context declared');
 assert(layoutContent.includes("'@type': 'Organization'"), 'Schema.org Organization entity declared');
-assert(layoutContent.includes("'legalName': 'KnotStranded LLC'"), 'Organization legal name matches company');
+assert(layoutContent.includes("'legalName': 'KnotStranded'"), 'Organization legal name matches company');
 assert(layoutContent.includes("'@type': 'WebSite'"), 'Schema.org WebSite entity declared');
 assert(layoutContent.includes("'@type': 'SearchAction'"), 'Schema.org SearchAction declared for site search sitelinks');
 assert(layoutContent.includes("'@type': 'SoftwareApplication'"), 'Schema.org SoftwareApplication rich entity declared');
